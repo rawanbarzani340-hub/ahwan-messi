@@ -1,0 +1,698 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Our Store - DigiVault</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script src="firebase.js"></script>
+  <style>
+    body { background: var(--bg-surface); overflow-y: auto; overflow-x: hidden; }
+
+    /* ── STORE SCREEN ─────────────────────────── */
+    .store-screen {
+      min-height: 100vh;
+      padding-bottom: calc(var(--nav-h, 72px) + 16px);
+    }
+
+    /* ── TOP BAR ──────────────────────────────── */
+    .store-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--bg-dark);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .store-topbar .back-btn {
+      width: 38px; height: 38px;
+      border: none; border-radius: 50%;
+      background: rgba(255,255,255,.08);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background .2s;
+      flex-shrink: 0;
+    }
+    .store-topbar .back-btn:hover { background: rgba(255,255,255,.14); }
+    .store-topbar-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: .02em;
+    }
+    .store-topbar-spacer { width: 38px; }
+/* ── FILTER TABS ──────────────────────────── */
+    .store-filters {
+      display: flex;
+      gap: 8px;
+      padding: 16px 16px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .store-filters::-webkit-scrollbar { display: none; }
+    .store-filter-chip {
+      flex-shrink: 0;
+      padding: 7px 16px;
+      border-radius: 20px;
+      border: 1.5px solid #e5e5ea;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      color: #555;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+    .store-filter-chip.active,
+    .store-filter-chip:hover {
+      background: var(--bg-dark);
+      border-color: var(--bg-dark);
+      color: #fff;
+    }
+
+    /* ── SECTION HEADING ──────────────────────── */
+    .store-section-label {
+      padding: 20px 16px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    /* ── PRODUCT GRID ─────────────────────────── */
+    .store-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 0 16px 16px;
+    }
+
+    /* ── STORE CARD ───────────────────────────── */
+    .store-card {
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,.06);
+      cursor: pointer;
+      transition: transform .18s, box-shadow .18s;
+      position: relative;
+    }
+    .store-card:active { transform: scale(.97); box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+    .store-card-img {
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      position: relative;
+    }
+    .store-official-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: linear-gradient(135deg, #d4af37, #b8960c);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 9px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .store-card-body {
+      padding: 10px 12px 12px;
+    }
+    .store-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 3px;
+      line-height: 1.35;
+    }
+    .store-card-sub {
+      font-size: 11px;
+      color: #999;
+      margin-bottom: 8px;
+    }
+    .store-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .store-card-price {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--bg-dark);
+      font-family: var(--font-display);
+    }
+    .store-card-btn {
+      background: var(--bg-dark);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s;
+    }
+    .store-card-btn:hover { opacity: .8; }
+    .store-card.sold { opacity: .8; }
+    .store-card-sold {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 3px 8px;
+      letter-spacing: .03em;
+    }
+/* ── DESKTOP SCROLL FIX ───────────────────── */
+    @media (min-width: 1024px) {
+      html, body { overflow-y: auto !important; overflow-x: hidden !important; }
+      .store-screen { padding-left: 260px !important; padding-bottom: 60px !important; }
+      .store-topbar { position: sticky; top: 0; left: 0; right: 0; z-index: 100; }
+      .store-topbar > button:last-child { display: none !important; }
+    }
+    /* ── BOTTOM NAV (shared ext styles) ──────── */
+    /* Uses .ext-bottom-nav from style.css */
+  
+    .store-sort-btn { padding:7px 14px;border-radius:20px;border:1.5px solid #e5e5ea;background:#fff;font-size:12px;font-weight:500;color:#555;cursor:pointer;white-space:nowrap;transition:all .2s; }
+    .store-sort-btn.active,.store-sort-btn:hover { background:var(--bg-dark);border-color:var(--bg-dark);color:#fff; }
+    .store-sort-row { display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px 4px; }
+    .store-loc-select { padding:7px 14px;border-radius:20px;border:1.5px solid #e5e5ea;background:#fff;font-size:12px;font-weight:500;color:#555;cursor:pointer; }
+</style>
+</head>
+<body>
+
+  <div class="store-screen">
+
+    <!-- TOP BAR -->
+    <div class="store-topbar">
+      <button class="back-btn" onclick="window.location.href='index.html'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M19 12H5M12 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="store-topbar-title">DigiVault Store</div>
+      <button onclick="toggleMenu()" style="background:rgba(255,255,255,.08);color:#fff;width:38px;height:38px;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .2s;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="18" x2="21" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="banner-slider" id="store-banner-slider" style="margin-top:16px;">
+      <div class="banner-track" id="store-banner-track"></div>
+      <div class="banner-dots" id="store-banner-dots"></div>
+    </div>
+
+    <!-- FILTERS: Location + Price Sort -->
+    <div class="store-sort-row">
+      <select class="store-loc-select" id="store-loc-filter" onchange="applyStoreFilters()" style="flex:1;min-width:120px;">
+        <option value="">All Locations</option>
+        <option value="Erbil">Erbil</option>
+        <option value="Sulaimaniyah">Sulaimaniyah</option>
+        <option value="Duhok">Duhok</option>
+        <option value="Kirkuk">Kirkuk</option>
+        <option value="Halabja">Halabja</option>
+        <option value="Baghdad">Baghdad</option>
+        <option value="Basra">Basra</option>
+      </select>
+      <select class="store-loc-select" id="store-price-sort" onchange="applyStorePriceSort()" style="flex:1;min-width:140px;">
+        <option value="">Price: Default</option>
+        <option value="desc">Price: High to Low</option>
+        <option value="asc">Price: Low to High</option>
+      </select>
+    </div>
+    <!-- PRODUCT GRID -->
+    <div class="store-section-label">All Products</div>
+    <div class="store-grid" id="store-grid">
+      <!-- products injected by JS -->
+    </div>
+
+  </div>
+
+  <!-- DESKTOP SIDEBAR -->
+  <div class="side-menu-overlay" id="side-overlay" onclick="toggleMenu()"></div>
+  <div class="side-menu" id="side-menu">
+    <div class="side-brand">
+      <div class="side-brand-icon">
+        <svg width="20" height="20" viewBox="0 0 48 48" fill="none">
+          <path d="M14 16l10-6 10 6v12l-10 6-10-6V16z" stroke="white" stroke-width="1.5" fill="none"/>
+          <path d="M14 16l10 6 10-6" stroke="white" stroke-width="1.5"/>
+          <path d="M24 22v12" stroke="white" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <span class="side-brand-name">DigiVault</span>
+    </div>
+    <div class="side-menu-header">
+      <div class="side-avatar">D</div>
+      <div>
+        <p class="side-name">DigiVault User</p>
+        <p class="side-email">user@digvault.com</p>
+      </div>
+    </div>
+    <nav class="side-nav">
+      <a href="index.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="1.8"/></svg>
+        Home
+      </a>
+      <a href="index.html#categories" class="side-mobile-hide">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/></svg>
+        Categories
+      </a>
+      <a href="post.html" class="side-mobile-hide">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Post Item
+      </a>
+      <a href="our-store.html" class="side-mobile-hide" style="color:#fff;border-left-color:rgba(255,255,255,.6);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 9l1-5h16l1 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" stroke="currentColor" stroke-width="1.8"/><path d="M9 21V13h6v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Our Store
+      </a>
+      <a href="index.html#coins">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v2m0 6v2M9 12h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Buy Coins
+      </a>
+      <a href="profile.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+        My Profile
+      </a>
+      </nav>
+      <!-- Language -->
+      <div style="padding:12px 16px 4px;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Language</div>
+        <div style="display:flex;gap:6px;">
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">&#x06A9;&#x0648;&#x0631;&#x062F;&#x06CC;</button>
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">&#x0639;&#x0631;&#x0628;&#x064A;</button>
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">English</button>
+        </div>
+      </div>
+      <!-- Follow Us -->
+      <div style="padding:10px 16px 16px;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Follow Us</div>
+        <div style="display:flex;gap:8px;">
+          <a href="#" onclick="return false;" title="Telegram" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2L15 22l-4-9-9-4 20-7z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="#" onclick="return false;" title="Instagram" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" stroke="currentColor" stroke-width="1.8"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+          <a href="#" onclick="return false;" title="Facebook" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="#" onclick="return false;" title="TikTok" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.93a8.2 8.2 0 0 0 4.78 1.52V7a4.85 4.85 0 0 1-1.01-.31z"/></svg></a>
+        </div>
+      </div>
+
+    <button class="side-logout" onclick="doLogout()">Logout</button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="ext-bottom-nav">
+    <button class="ext-nav-btn" onclick="window.location.href='index.html'">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="ext-nav-btn" onclick="window.location.href='index.html#categories'">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Categories</span>
+    </button>
+    <div class="ext-nav-btn ext-post-btn" onclick="window.location.href='post.html'">
+      <div class="ext-post-circle">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span>Post</span>
+    </div>
+    <button class="ext-nav-btn active">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9l1-5h16l1 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" stroke="currentColor" stroke-width="1.8"/><path d="M9 21V13h6v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Our Store</span>
+    </button>
+    <button class="ext-nav-btn" onclick="window.location.href='profile.html'">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+    <script src="data.js"></script>
+  <script>
+    /* --------------------------------------------
+       Our Store � auth guard + products + filters
+    -------------------------------------------- */
+
+    /* Auth guard: fast-path redirect + stale-session handling */
+    (function() {
+      if (sessionStorage.getItem('dv_authed') !== '1') {
+        window.location.replace('index.html');
+      }
+    })();
+
+    var _storeAuthResolved = false;
+    window.DVAuth.onAuthStateChanged(function(user) {
+      if (!user) {
+        sessionStorage.removeItem('dv_authed');
+        window.location.replace('index.html');
+        return;
+      }
+      sessionStorage.setItem('dv_authed', '1');
+    });
+
+    function doLogout() {
+      sessionStorage.removeItem('dv_authed');
+      window.DVAuth.signOut().catch(function(){}).finally(function(){
+        window.location.replace('index.html');
+      });
+    }
+
+    function toggleMenu() {
+      document.getElementById('side-menu').classList.toggle('open');
+      document.getElementById('side-overlay').classList.toggle('open');
+    }
+
+    /* -- Sidebar user info --------------------- */
+    window.DVAuth.onAuthStateChanged(function(user) {
+      if (!user) return;
+      window.DVDB.doc('users/' + user.uid).get().then(function(snap) {
+        if (!snap.exists) return;
+        var d = snap.data();
+        var name   = d.name  || user.displayName || 'DigiVault User';
+        var email  = user.email || '';
+        var letter = d.avatarLetter || name[0].toUpperCase();
+        document.querySelectorAll('.side-name').forEach(function(el){ el.textContent = name; });
+        document.querySelectorAll('.side-email').forEach(function(el){ el.textContent = email; });
+        document.querySelectorAll('.side-avatar').forEach(function(el){ el.textContent = letter; });
+      }).catch(function(){});
+    });
+
+    /* -- Helpers ------------------------------- */
+    function cardBg(sub) {
+      var map = {
+        'Game Accounts':'#eef2ff','Website Templates':'#eff6ff',
+        'Canva Templates':'#fdf4ff','Other Digital':'#f0f9ff',
+      };
+      return map[sub] || '#f5f5f7';
+    }
+    let _storeProducts = [];
+    let activeFilter   = 'all';
+    let _storeSortMode = 'default';
+    const STORE_BANNER_DEFAULTS = [
+      { imageUrl: '', productId: '', title: 'Official Store Picks', subtitle: 'Trusted products sold by DigiVault', category: 'Game Accounts' },
+      { imageUrl: '', productId: '', title: 'Fresh Digital Drops', subtitle: 'Ready-to-buy products from the official store', category: 'Website Templates' },
+      { imageUrl: '', productId: '', title: 'Fast Delivery Items', subtitle: 'Secure digital products in one place', category: 'Canva Templates' }
+    ];
+    var _storeBannerTimer = null;
+    var _storeBannerIndex = 0;
+
+    /* -- Open product detail page --------------- */
+    function openStoreProduct(p) {
+      try { localStorage.setItem('dv_product', JSON.stringify(p)); } catch(e) {}
+      var targetId = p && (p.firestoreId || (typeof p.id === 'string' ? p.id : ''));
+      var targetUrl = targetId
+        ? 'product-view.html?id=' + encodeURIComponent(targetId)
+        : 'product-view.html';
+      window.location.href = targetUrl;
+    }
+
+    function getStoreBannerBackup() {
+      try {
+        var raw = localStorage.getItem('dv_storeBanner');
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        return Array.isArray(parsed && parsed.slides) ? parsed.slides : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function normalizeStoreBannerSlide(slide, fallback) {
+      var base = fallback || {};
+      return {
+        imageUrl: String((slide && slide.imageUrl) || base.imageUrl || ''),
+        productId: String((slide && (slide.productId || slide.productID)) || ''),
+        title: String((slide && slide.title) || base.title || ''),
+        subtitle: String((slide && slide.subtitle) || base.subtitle || ''),
+        category: String((slide && (slide.category || slide.link)) || base.category || '')
+      };
+    }
+
+    function getStoreBannerImageUrl(rawUrl) {
+      var value = String(rawUrl || '').trim();
+      if (!value) return '';
+      try {
+        var parsed = new URL(value);
+        var protocol = parsed.protocol.toLowerCase();
+        if (protocol !== 'http:' && protocol !== 'https:') return '';
+        return parsed.href;
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function updateStoreBanner() {
+      var track = document.getElementById('store-banner-track');
+      var dots = document.querySelectorAll('#store-banner-dots .b-dot');
+      if (track) {
+        track.style.transform = 'translateX(-' + (_storeBannerIndex * 100) + '%)';
+      }
+      dots.forEach(function(dot, index) {
+        dot.classList.toggle('active', index === _storeBannerIndex);
+      });
+    }
+
+    function startStoreBannerAuto(count) {
+      if (_storeBannerTimer) clearInterval(_storeBannerTimer);
+      _storeBannerTimer = setInterval(function() {
+        _storeBannerIndex = (_storeBannerIndex + 1) % count;
+        updateStoreBanner();
+      }, 3500);
+    }
+
+    function buildStoreBanner(slides) {
+      var track = document.getElementById('store-banner-track');
+      var dots = document.getElementById('store-banner-dots');
+      if (!track) return;
+
+      var fallbackClasses = ['banner-slide-no-img-1', 'banner-slide-no-img-2', 'banner-slide-no-img-3'];
+      var prepared = (Array.isArray(slides) && slides.length ? slides : STORE_BANNER_DEFAULTS)
+        .slice(0, 3)
+        .map(function(slide, index) {
+          return normalizeStoreBannerSlide(slide, STORE_BANNER_DEFAULTS[index]);
+        });
+
+      _storeBannerIndex = 0;
+      track.innerHTML = '';
+
+      prepared.forEach(function(slide, index) {
+        var imageUrl = getStoreBannerImageUrl(slide.imageUrl);
+        var productId = String(slide.productId || '').trim();
+        var slideEl = document.createElement('div');
+        slideEl.className = 'banner-slide' + (imageUrl ? '' : ' ' + fallbackClasses[index % 3]);
+
+        if (imageUrl) {
+          var bg = document.createElement('div');
+          bg.className = 'banner-slide-bg-img';
+          bg.style.backgroundImage = 'url("' + imageUrl + '")';
+          slideEl.appendChild(bg);
+
+          var overlay = document.createElement('div');
+          overlay.className = 'banner-slide-overlay';
+          slideEl.appendChild(overlay);
+        }
+
+        var content = document.createElement('div');
+        content.className = 'banner-content';
+
+        var tag = document.createElement('span');
+        tag.className = 'banner-tag';
+        tag.textContent = String(slide.category || '').trim();
+        content.appendChild(tag);
+
+        var title = document.createElement('h3');
+        title.textContent = slide.title || '';
+        content.appendChild(title);
+
+        var subtitle = document.createElement('p');
+        subtitle.textContent = slide.subtitle || '';
+        content.appendChild(subtitle);
+
+        var button = document.createElement('button');
+        button.className = 'banner-btn';
+        button.type = 'button';
+        button.textContent = 'Get Now';
+
+        if (productId) {
+          button.addEventListener('click', function() {
+            window.location.href = 'product-view.html?id=' + encodeURIComponent(productId);
+          });
+        } else {
+          button.disabled = true;
+          button.setAttribute('aria-disabled', 'true');
+        }
+
+        content.appendChild(button);
+        slideEl.appendChild(content);
+        track.appendChild(slideEl);
+      });
+
+      if (dots) {
+        dots.innerHTML = '';
+        prepared.forEach(function(_, index) {
+          var dot = document.createElement('span');
+          dot.className = 'b-dot' + (index === 0 ? ' active' : '');
+          dots.appendChild(dot);
+        });
+      }
+
+      updateStoreBanner();
+      startStoreBannerAuto(prepared.length || 1);
+    }
+
+    function loadStoreBanner() {
+      var localSlides = getStoreBannerBackup();
+
+      if (!window.DVDB) {
+        buildStoreBanner(localSlides || STORE_BANNER_DEFAULTS);
+        return;
+      }
+
+      window.DVDB.doc('settings/storeBanner').get()
+        .then(function(snap) {
+          var slides = (snap.exists && Array.isArray((snap.data() || {}).slides) && snap.data().slides.length)
+            ? snap.data().slides
+            : (localSlides || STORE_BANNER_DEFAULTS);
+
+          try {
+            localStorage.setItem('dv_storeBanner', JSON.stringify({ slides: slides }));
+          } catch (_) {}
+
+          buildStoreBanner(slides);
+        })
+        .catch(function() {
+          buildStoreBanner(localSlides || STORE_BANNER_DEFAULTS);
+        });
+    }
+
+    /* -- Render grid (sort + location) - */
+    function renderGrid(filter, kw, sort, loc) {
+      var grid = document.getElementById('store-grid');
+      if (!grid) return;
+      kw  = (kw  || '').toLowerCase().trim();
+      loc = (loc || '').trim();
+
+      var storeItems = _storeProducts.filter(function(p) {
+        return (p.role === 'admin' || p.isStoreProduct === true) &&
+               (p.status || '').toLowerCase() !== 'deleted';
+      });
+
+      var items = (filter === 'all') ? storeItems
+        : storeItems.filter(function(p){ return (p.category||p.sub||'') === filter; });
+
+      if (kw) items = items.filter(function(p){
+        return (p.title||'').toLowerCase().includes(kw) ||
+               (p.seller||'').toLowerCase().includes(kw) ||
+               (p.sub||p.category||'').toLowerCase().includes(kw);
+      });
+
+      if (loc) items = items.filter(function(p){ return (p.location||'') === loc; });
+
+      var parseP = function(p){ return parseFloat((p.priceDisplay||p.price||'0').replace(/[^\d.]/g,'')) || 0; };
+      if (sort === 'asc')  items.sort(function(a,b){ return parseP(a) - parseP(b); });
+      if (sort === 'desc') items.sort(function(a,b){ return parseP(b) - parseP(a); });
+
+      grid.innerHTML = '';
+      if (items.length === 0) {
+        grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#aaa;padding:32px 0;font-size:14px;">No products found.</p>';
+        return;
+      }
+
+      items.forEach(function(p) {
+        var card = document.createElement('div');
+        var sold = (p.status||'').toLowerCase() === 'sold';
+        card.className = 'store-card' + (sold ? ' sold' : '');
+        var bg = p.bg || cardBg(p.category||p.sub);
+        var imgHtml = (p.images && p.images[0])
+          ? '<img src="' + p.images[0] + '" style="width:100%;height:100%;object-fit:cover;" alt="">'
+          : '<span>' + (p.emoji||'??') + '</span>';
+        var rawPrice = p.priceDisplay || p.price || '';
+        var displayPrice = /coins/i.test(rawPrice) ? rawPrice : (function(){
+          var n = parseFloat(rawPrice.replace(/[^\d.]/g,''));
+          return (!isNaN(n) && rawPrice.startsWith('$')) ? Math.round(n*10)+' Coins' : rawPrice;
+        })();
+        card.innerHTML =
+          '<div class="store-card-img" style="background:' + bg + '">' +
+            imgHtml +
+            '<div class="store-official-badge">Official</div>' +
+            (sold ? '<div class="store-card-sold">Sold</div>' : '') +
+          '</div>' +
+          '<div class="store-card-body">' +
+            '<div class="store-card-title">' + p.title + '</div>' +
+            '<div class="store-card-sub">' + (p.category||p.sub||'') + '</div>' +
+            '<div class="store-card-footer">' +
+              '<div class="store-card-price">' + displayPrice + '</div>' +
+              '<button class="store-card-btn">' + (sold ? 'Sold' : 'View') + '</button>' +
+            '</div>' +
+          '</div>';
+        card.addEventListener('click', function(){ openStoreProduct(p); });
+        grid.appendChild(card);
+      });
+    }
+
+    /* -- Filter + sort event handlers ---------- */
+    function applyStorePriceSort() {
+      var sel = document.getElementById('store-price-sort');
+      _storeSortMode = sel ? sel.value : '';
+      applyStoreFilters();
+    }
+
+    function applyStoreFilters() {
+      var loc = (document.getElementById('store-loc-filter') || {}).value || '';
+      renderGrid('all', '', _storeSortMode, loc);
+    }
+    /* -- Load products from Firestore ------------ */
+    function loadStoreProducts() {
+      var grid = document.getElementById('store-grid');
+      if (grid) {
+        grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#aaa;padding:32px 0;font-size:14px;">Loading products�</p>';
+      }
+      if (!window.DVDB) { setTimeout(loadStoreProducts, 150); return; }
+      window.DVDB.collection('products').orderBy('createdAt','desc').get()
+        .then(function(qs) {
+          if (!qs.empty) {
+            _storeProducts = qs.docs.map(function(doc) {
+              var d = doc.data();
+              return Object.assign({}, d, {
+                id: doc.id, firestoreId: doc.id,
+                sub:    d.category  || d.sub    || 'Other Digital',
+                price:  d.priceDisplay || d.price  || '',
+                desc:   d.description || d.desc   || '',
+                seller: d.ownerName || d.seller  || '',
+                emoji:  d.emoji     || '??',
+              });
+            });
+          }
+          applyStoreFilters();
+        })
+        .catch(function(err) {
+          console.warn('[DigiVault] Store load failed:', err);
+          var g = document.getElementById('store-grid');
+          if (g) g.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#aaa;padding:32px 0;font-size:14px;">Could not load products. Please refresh.</p>';
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      loadStoreBanner();
+      loadStoreProducts();
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,511 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Profile - DigiVault</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script src="firebase.js"></script>
+  <style>
+    body { background: var(--bg-surface); overflow-y: auto; overflow-x: hidden; }
+
+    /* â”€â”€ DESKTOP LAYOUT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    @media (min-width: 1024px) {
+      html, body { overflow-y: auto !important; overflow-x: hidden !important; }
+      .profile-page { padding-left: 260px !important; max-width: 100% !important; }
+      .profile-topbar { padding-left: 40px !important; padding-right: 40px !important; }
+      .profile-topbar .icon-btn { display: none !important; }
+    }
+
+    .profile-page {
+      min-height: 100vh;
+      padding-bottom: calc(var(--nav-h) + 24px);
+      font-family: var(--font-body);
+    }
+
+    /* Top bar */
+    .profile-topbar {
+      height: var(--topbar-h);
+      display: flex; align-items: center; gap: 14px;
+      padding: 0 20px;
+      background: var(--bg-dark);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .profile-topbar h2 {
+      font-size: 18px; font-weight: 700; color: #fff;
+      flex: 1; text-align: center;
+    }
+    .profile-topbar .topbar-spacer { width: 38px; }
+
+    /* Hero */
+    .profile-page .profile-hero {
+      margin: 0; border-radius: 0;
+      padding: 40px 24px 32px;
+    }
+
+    /* Stats row */
+    .profile-stats {
+      display: flex; gap: 0;
+      margin: 20px 16px 0;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .profile-stat {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 16px 8px;
+      border-right: 1px solid var(--border);
+    }
+    .profile-stat:last-child { border-right: none; }
+    .profile-stat strong {
+      font-size: 20px; font-weight: 800;
+      color: var(--text-primary);
+      font-family: var(--font-display);
+    }
+    .profile-stat span {
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 2px; text-align: center;
+    }
+
+    /* Section label */
+    .profile-section-label {
+      padding: 20px 20px 10px;
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="profile-page">
+
+    <!-- TOP BAR -->
+    <div class="profile-topbar">
+      <button class="back-btn" onclick="window.location.href='index.html'" style="background:rgba(255,255,255,.1);color:#fff;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M19 12H5M12 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <h2>Profile</h2>
+      <span id="profile-admin-badge" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px;letter-spacing:.05em;">ADMIN</span>
+      <button class="icon-btn" onclick="toggleMenu()" style="background:rgba(255,255,255,.1);color:#fff;width:38px;height:38px;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="18" x2="21" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- PROFILE HERO -->
+    <div class="profile-hero">
+      <div class="profile-avatar" id="profile-avatar">D</div>
+      <h3 class="profile-name">DigiVault User</h3>
+      <p class="profile-email">user@digvault.com</p>
+      <div class="profile-coins">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="#f59e0b" stroke-width="2"/>
+          <path d="M12 7v2m0 6v2M9 12h6" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span id="profile-coins-display">0 Coins</span>
+      </div>
+    </div>
+
+
+    <!-- MENU -->
+    <div class="profile-menu">
+
+      <div class="profile-item" id="admin-panel-link" style="display:none;" onclick="window.location.href='admin.html'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 1l3 6h6l-5 4 2 6-6-4-6 4 2-6L3 7h6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span>Admin Panel</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <div class="profile-item" onclick="window.location.href='my-posts.html'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <line x1="16" y1="13" x2="8" y2="13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="16" y1="17" x2="8" y2="17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <polyline points="10 9 9 9 8 9" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <span>My Posts</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <div class="profile-item" onclick="openProfileCoinsModal()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M12 7v2m0 6v2M9 12h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>Buy Coins</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <div class="profile-item" onclick="window.location.href='index.html#notifications'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>Notifications</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <div class="profile-item" onclick="window.location.href='index.html#settings'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <span>Settings</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <div class="profile-item logout" onclick="doLogout()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="16 17 21 12 16 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="21" y1="12" x2="9" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Logout</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+    </div>
+
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- DESKTOP SIDEBAR -->
+  <div class="side-menu-overlay" id="side-overlay" onclick="toggleMenu()"></div>
+  <div class="side-menu" id="side-menu">
+    <div class="side-brand">
+      <div class="side-brand-icon">
+        <svg width="20" height="20" viewBox="0 0 48 48" fill="none">
+          <path d="M14 16l10-6 10 6v12l-10 6-10-6V16z" stroke="white" stroke-width="1.5" fill="none"/>
+          <path d="M14 16l10 6 10-6" stroke="white" stroke-width="1.5"/>
+          <path d="M24 22v12" stroke="white" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <span class="side-brand-name">DigiVault</span>
+    </div>
+    <div class="side-menu-header">
+      <div class="side-avatar">D</div>
+      <div><p class="side-name">DigiVault User</p><p class="side-email">user@digvault.com</p></div>
+    </div>
+    <nav class="side-nav">
+      <a href="index.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="1.8"/></svg>
+        Home
+      </a>
+      <a href="index.html#categories" class="side-mobile-hide">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/></svg>
+        Categories
+      </a>
+      <a href="post.html" class="side-mobile-hide">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Post Item
+      </a>
+      <a href="our-store.html" class="side-mobile-hide">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 9l1-5h16l1 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" stroke="currentColor" stroke-width="1.8"/><path d="M9 21V13h6v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Our Store
+      </a>
+      <a href="#" onclick="toggleMenu(); openProfileCoinsModal(); return false;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v2m0 6v2M9 12h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Buy Coins
+      </a>
+      <a href="profile.html" style="color:#fff;border-left-color:rgba(255,255,255,.6);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+        My Profile
+      </a>
+      </nav>
+      <!-- Language -->
+      <div style="padding:12px 16px 4px;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Language</div>
+        <div style="display:flex;gap:6px;">
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">&#x06A9;&#x0648;&#x0631;&#x062F;&#x06CC;</button>
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">&#x0639;&#x0631;&#x0628;&#x064A;</button>
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">English</button>
+        </div>
+      </div>
+      <!-- Follow Us -->
+      <div style="padding:10px 16px 16px;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Follow Us</div>
+        <div style="display:flex;gap:8px;">
+          <a href="#" onclick="return false;" title="Telegram" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2L15 22l-4-9-9-4 20-7z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="#" onclick="return false;" title="Instagram" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" stroke="currentColor" stroke-width="1.8"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+          <a href="#" onclick="return false;" title="Facebook" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="#" onclick="return false;" title="TikTok" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.93a8.2 8.2 0 0 0 4.78 1.52V7a4.85 4.85 0 0 1-1.01-.31z"/></svg></a>
+        </div>
+      </div>
+    <button class="side-logout" onclick="doLogout()">Logout</button>
+  </div>
+
+  <!-- BUY COINS MODAL (stays on profile.html — Task 2) -->
+  <div id="profile-coin-overlay" onclick="if(event.target===this)this.style.display='none';" style="
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);
+    z-index:400;align-items:flex-end;justify-content:center;">
+    <div style="
+      background:#fff;border-radius:24px 24px 0 0;width:100%;max-width:480px;
+      padding:24px 20px 40px;font-family:var(--font-body);max-height:85vh;overflow-y:auto;">
+      <div style="width:40px;height:4px;background:#e5e5ea;border-radius:4px;margin:0 auto 20px;"></div>
+      <h3 style="font-size:20px;font-weight:700;color:var(--text-primary);margin:0 0 4px;">Buy Coins</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin:0 0 20px;">Unlock premium features with DigiVault coins.</p>
+      <div id="profile-coin-packages" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <button onclick="document.getElementById('profile-coin-overlay').style.display='none';" style="
+        width:100%;margin-top:16px;padding:14px;border:1.5px solid var(--border);
+        border-radius:50px;background:#fff;font-family:var(--font-body);
+        font-size:14px;font-weight:600;cursor:pointer;color:var(--text-muted);">Cancel</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="ext-bottom-nav">
+    <a class="ext-nav-btn" href="index.html">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Home</span>
+    </a>
+    <a class="ext-nav-btn" href="index.html#categories">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Categories</span>
+    </a>
+    <a class="ext-nav-btn ext-post-btn" href="post.html">
+      <div class="ext-post-circle">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span>Post</span>
+    </a>
+    <a class="ext-nav-btn" href="our-store.html">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M3 9l1-5h16l1 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9 21V13h6v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Our Store</span>
+    </a>
+    <a class="ext-nav-btn active" href="profile.html">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Profile</span>
+    </a>
+  </nav>
+
+    <script src="data.js"></script>
+  <script>
+function toggleMenu() {
+  document.getElementById('side-menu').classList.toggle('open');
+  document.getElementById('side-overlay').classList.toggle('open');
+}
+
+function doLogout() {
+  sessionStorage.removeItem('dv_authed');
+  window.DVAuth.signOut().catch(() => {}).finally(() => {
+    window.location.replace('index.html');
+  });
+}
+
+const ADMIN_EMAIL = 'ra1@gmail.com';
+
+function isAdminUser(profileData, email) {
+  return (profileData?.role === 'admin') || ((email || '').trim().toLowerCase() === ADMIN_EMAIL);
+}
+
+function setText(selector, value) {
+  const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
+  if (el) el.textContent = value;
+}
+
+function setStat(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
+async function safeCountWithQueries(collectionName, queries) {
+  if (!window.DVDB || !collectionName) return 0;
+  for (const queryBuilder of queries) {
+    try {
+      const query = queryBuilder(window.DVDB.collection(collectionName));
+      const snap = await query.get();
+      return snap.size || 0;
+    } catch (_) {}
+  }
+  return 0;
+}
+
+async function getListingCount(uid) {
+  try {
+    const qs = await window.DVDB.collection('products').where('ownerId', '==', uid).get();
+    return qs.docs.filter((doc) => (doc.data().status || 'live') !== 'deleted').length;
+  } catch (_) {
+    return 0;
+  }
+}
+
+async function getPurchaseCount(uid) {
+  const purchases = await safeCountWithQueries('purchases', [
+    (col) => col.where('buyerId', '==', uid),
+    (col) => col.where('userId', '==', uid),
+    (col) => col.where('uid', '==', uid),
+  ]);
+  if (purchases > 0) return purchases;
+
+  const orders = await safeCountWithQueries('orders', [
+    (col) => col.where('buyerId', '==', uid),
+    (col) => col.where('userId', '==', uid),
+    (col) => col.where('uid', '==', uid),
+  ]);
+  return orders;
+}
+
+async function getRatingAverage(uid) {
+  const tryCollections = ['reviews', 'ratings'];
+  for (const collectionName of tryCollections) {
+    try {
+      const snap = await window.DVDB.collection(collectionName).where('sellerId', '==', uid).get();
+      if (!snap.empty) {
+        let sum = 0;
+        let count = 0;
+        snap.forEach((doc) => {
+          const data = doc.data() || {};
+          const value = Number(data.rating);
+          if (Number.isFinite(value)) {
+            sum += value;
+            count += 1;
+          }
+        });
+        if (count > 0) return (sum / count).toFixed(1);
+      }
+    } catch (_) {}
+  }
+  return '5.0';
+}
+
+/* Fast-path: redirect immediately if no session in this tab */
+(function() {
+  if (sessionStorage.getItem('dv_authed') !== '1') {
+    window.location.replace('index.html');
+  }
+})();
+
+window.DVAuth.onAuthStateChanged(async (user) => {
+  if (!user) {
+    sessionStorage.removeItem('dv_authed');
+    window.location.replace('index.html');
+    return;
+  }
+  sessionStorage.setItem('dv_authed', '1');
+
+  try {
+    const snap = await window.DVDB.doc(`users/${user.uid}`).get();
+    const data = snap.exists ? snap.data() : {};
+    const name = data.name || user.displayName || 'DigiVault User';
+    const email = user.email || '';
+    const admin = isAdminUser(data, email);
+
+    const letter = data.avatarLetter || name[0].toUpperCase();
+
+    setText('#profile-avatar', letter);
+    setText('.profile-name', name);
+    setText('.profile-email', email);
+
+    const coins = admin ? 'Unlimited Coins' : `${Number(data.coins || 0).toLocaleString()} Coins`;
+    setText('#profile-coins-display', coins);
+
+    document.querySelectorAll('.side-name').forEach((el) => { el.textContent = name; });
+    document.querySelectorAll('.side-email').forEach((el) => { el.textContent = email; });
+    document.querySelectorAll('.side-avatar').forEach((el) => { el.textContent = letter; });
+
+    if (admin) {
+      const badge = document.getElementById('profile-admin-badge');
+      const link = document.getElementById('admin-panel-link');
+      if (badge) badge.style.display = 'inline';
+      if (link) link.style.display = 'flex';
+    }
+
+    const [listings, purchases, rating] = await Promise.all([
+      getListingCount(user.uid),
+      getPurchaseCount(user.uid),
+      getRatingAverage(user.uid),
+    ]);
+
+    setStat('profile-stat-listings', listings);
+    setStat('profile-stat-purchases', purchases);
+    setStat('profile-stat-rating', `${rating}`);
+  } catch (_) {
+    setStat('profile-stat-listings', 0);
+    setStat('profile-stat-purchases', 0);
+    setStat('profile-stat-rating', '5.0');
+  }
+});
+
+/* ── Buy Coins modal (Task 2 — stays on profile.html) ─────────── */
+const _PROFILE_COIN_PKGS = [
+  { id: 'c100',  coins: 100,  price: '$1.99',  label: 'Starter Pack', bonus: '' },
+  { id: 'c500',  coins: 500,  price: '$8.99',  label: 'Basic Pack',   bonus: '+50 Bonus' },
+  { id: 'c1500', coins: 1500, price: '$24.99', label: 'Pro Pack',     bonus: '+200 Bonus' },
+  { id: 'c5000', coins: 5000, price: '$74.99', label: 'Elite Pack',   bonus: '+800 Bonus' },
+];
+
+function openProfileCoinsModal() {
+  const overlay = document.getElementById('profile-coin-overlay');
+  const container = document.getElementById('profile-coin-packages');
+  if (!overlay || !container) return;
+  container.innerHTML = '';
+  _PROFILE_COIN_PKGS.forEach(function(pkg) {
+    var el = document.createElement('div');
+    el.style.cssText = 'display:flex;align-items:center;gap:14px;padding:16px;background:var(--bg-surface);border:1.5px solid var(--border);border-radius:14px;cursor:pointer;transition:border-color .15s;';
+    el.innerHTML =
+      '<div style="font-size:28px;">🪙</div>' +
+      '<div style="flex:1;">' +
+        '<div style="font-size:15px;font-weight:700;color:var(--text-primary);">' +
+          pkg.coins.toLocaleString() + ' Coins' +
+          (pkg.bonus ? ' <span style="color:#f59e0b;font-size:11px;font-weight:600;">' + pkg.bonus + '</span>' : '') +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">' + pkg.label + '</div>' +
+      '</div>' +
+      '<div style="font-size:16px;font-weight:700;color:var(--text-primary);">' + pkg.price + '</div>';
+    el.addEventListener('mouseenter', function(){ this.style.borderColor = '#0a0a0f'; });
+    el.addEventListener('mouseleave', function(){ this.style.borderColor = 'var(--border)'; });
+    el.addEventListener('click', function(){ buyCoinProfile(pkg); });
+    container.appendChild(el);
+  });
+  overlay.style.display = 'flex';
+}
+
+async function buyCoinProfile(pkg) {
+  const user = window.DVAuth.currentUser;
+  if (!user) return;
+  const isAdmin = (user.email || '') === 'ra1@gmail.com';
+  if (!isAdmin) {
+    try {
+      await window.DVDB.doc('users/' + user.uid).update({
+        coins: firebase.firestore.FieldValue.increment(pkg.coins)
+      });
+    } catch(e) { /* silent */ }
+  }
+  document.getElementById('profile-coin-overlay').style.display = 'none';
+  /* Update displayed coin count */
+  var snap = await window.DVDB.doc('users/' + user.uid).get().catch(function(){ return null; });
+  if (snap && snap.exists) {
+    var coins = snap.data().coins || 0;
+    var el = document.getElementById('profile-coins-display');
+    if (el) el.textContent = coins.toLocaleString() + ' Coins';
+  }
+  /* Simple toast */
+  var t = document.createElement('div');
+  t.textContent = '🪙 ' + pkg.coins.toLocaleString() + ' Coins added!';
+  t.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0f0f0f;color:#fff;padding:12px 22px;border-radius:50px;font-size:13px;font-weight:500;z-index:9999;white-space:nowrap;font-family:var(--font-body);';
+  document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); }, 2800);
+}
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Post Item – DigiVault</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script src="firebase.js"></script>
+  <style>
+    /* ── Contact Method ────────────────────── */
+    .contact-method-wrap {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .contact-method-select-row {
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .contact-method-select-row label {
+      display: block;
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .06em;
+      padding-top: 14px; margin-bottom: 4px;
+    }
+    .contact-method-select-row select {
+      width: 100%; border: none; outline: none;
+      font-family: var(--font-body); font-size: 15px;
+      color: var(--text-primary); background: transparent;
+      padding: 4px 0 14px; cursor: pointer;
+    }
+    .contact-method-input-row {
+      padding: 0 16px;
+    }
+    .contact-method-input-row label {
+      display: block;
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .06em;
+      padding-top: 14px; margin-bottom: 4px;
+    }
+    .contact-method-input-row input {
+      width: 100%; border: none; outline: none;
+      font-family: var(--font-body); font-size: 15px;
+      color: var(--text-primary); background: transparent;
+      padding: 4px 0 14px;
+    }
+    .contact-method-input-row input::placeholder {
+      color: var(--text-muted);
+    }
+  </style>
+  <style>
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at top, rgba(212,175,55,.08), transparent 28%),
+        linear-gradient(180deg, #f7f5f1 0%, #f2f0eb 40%, #f8f7f4 100%) !important;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .post-screen {
+      min-height: 100vh;
+      padding-bottom: calc(var(--nav-h, 72px) + 28px);
+    }
+
+    .post-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      gap: 12px;
+      min-height: 72px;
+      padding: 12px 16px;
+      background: rgba(255,255,255,.84);
+      border-bottom: 1px solid rgba(20,20,24,.08);
+      box-shadow: 0 10px 24px rgba(16,19,28,.05);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .post-header h2 {
+      margin: 0;
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+    .post-header .back-btn,
+    .post-header .icon-btn {
+      width: 44px !important;
+      height: 44px !important;
+      border-radius: 16px !important;
+      box-shadow: 0 10px 22px rgba(12,16,26,.08);
+      transition: transform .22s ease, box-shadow .22s ease, background .22s ease;
+    }
+    .post-header .back-btn:hover,
+    .post-header .icon-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 26px rgba(12,16,26,.12);
+    }
+    .post-header .back-btn:active,
+    .post-header .icon-btn:active {
+      transform: scale(.97);
+    }
+
+    .post-form {
+      padding: 20px 16px 0;
+    }
+
+    .post-section-label {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 26px 0 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #7d6a50;
+      text-transform: uppercase;
+      letter-spacing: .14em;
+    }
+    .post-section-label::before {
+      content: "";
+      width: 26px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(212,175,55,.8), rgba(212,175,55,0));
+    }
+
+    .post-field-card,
+    .contact-method-wrap {
+      background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(249,247,242,.96));
+      border: 1px solid rgba(20,20,24,.08);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow:
+        0 18px 34px rgba(15,18,29,.06),
+        inset 0 1px 0 rgba(255,255,255,.7);
+    }
+
+    .post-field {
+      padding: 0 18px;
+      position: relative;
+    }
+    .post-field + .post-field::before,
+    .contact-method-input-row::before {
+      content: "";
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(20,20,24,.06), rgba(20,20,24,.03));
+    }
+    .post-field label,
+    .contact-method-select-row label,
+    .contact-method-input-row label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #8a7558;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      padding-top: 16px;
+      margin-bottom: 8px;
+    }
+    .post-field input,
+    .post-field select,
+    .post-field textarea,
+    .contact-method-select-row select,
+    .contact-method-input-row input {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background: transparent;
+      padding: 2px 0 16px;
+      line-height: 1.5;
+    }
+    .post-field textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    .post-field input::placeholder,
+    .post-field textarea::placeholder,
+    .contact-method-input-row input::placeholder {
+      color: #99a0ad;
+    }
+
+    .contact-method-wrap {
+      position: relative;
+    }
+    .contact-method-select-row,
+    .contact-method-input-row {
+      padding: 0 18px;
+      position: relative;
+    }
+
+    .upload-zone {
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.96), rgba(247,244,237,.96));
+      border: 1.5px dashed rgba(141,116,79,.28);
+      border-radius: 24px;
+      padding: 28px 20px;
+      text-align: center;
+      box-shadow:
+        0 16px 30px rgba(16,19,28,.05),
+        inset 0 1px 0 rgba(255,255,255,.65);
+      transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease, background .22s ease;
+    }
+    .upload-zone::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background:
+        radial-gradient(circle at top, rgba(212,175,55,.12), transparent 40%),
+        linear-gradient(135deg, rgba(255,255,255,.3), transparent 55%);
+      pointer-events: none;
+    }
+    .upload-zone:hover,
+    .upload-zone:active {
+      transform: translateY(-1px);
+      border-color: rgba(141,116,79,.5);
+      box-shadow:
+        0 20px 34px rgba(16,19,28,.08),
+        inset 0 1px 0 rgba(255,255,255,.75);
+    }
+    .upload-zone svg {
+      width: 38px;
+      height: 38px;
+      color: #8f7750;
+      margin-bottom: 12px !important;
+      position: relative;
+      z-index: 1;
+    }
+    .upload-zone p {
+      margin: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .upload-zone p strong {
+      display: block;
+      font-size: 15px;
+      color: var(--text-primary);
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+    .upload-zone p:last-of-type {
+      font-size: 12px;
+      color: #7f8796;
+      line-height: 1.7;
+    }
+
+    .upload-preview {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .upload-thumb {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      background: #ece8e0;
+      box-shadow: 0 14px 26px rgba(16,19,28,.08);
+    }
+    .upload-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb-remove {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(15,15,18,.72);
+      color: #fff;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 16px rgba(0,0,0,.2);
+      transition: transform .2s ease, background .2s ease;
+    }
+    .thumb-remove:hover {
+      background: rgba(15,15,18,.88);
+      transform: scale(1.06);
+    }
+
+    .upload-count {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #7e8797;
+      font-weight: 600;
+      padding-left: 4px;
+    }
+    .upload-zone.is-dragover {
+      transform: translateY(-1px);
+      border-color: rgba(141,116,79,.58);
+      box-shadow:
+        0 22px 36px rgba(16,19,28,.09),
+        inset 0 1px 0 rgba(255,255,255,.76);
+    }
+    .media-mode-card,
+    .media-stats-card,
+    .media-progress-card {
+      margin-top: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(249,247,242,.96));
+      border: 1px solid rgba(20,20,24,.08);
+      border-radius: 22px;
+      box-shadow:
+        0 16px 30px rgba(16,19,28,.05),
+        inset 0 1px 0 rgba(255,255,255,.68);
+    }
+    .media-mode-card {
+      padding: 14px;
+    }
+    .media-mode-label,
+    .media-stats-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #8a7558;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      margin-bottom: 10px;
+    }
+    .media-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .media-mode-btn {
+      border: 1px solid rgba(20,20,24,.08);
+      border-radius: 18px;
+      background: rgba(255,255,255,.92);
+      color: var(--text-primary);
+      padding: 12px 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .media-mode-btn strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .media-mode-btn span {
+      display: block;
+      font-size: 11px;
+      color: #7e8797;
+      line-height: 1.4;
+    }
+    .media-mode-btn.active {
+      border-color: rgba(17,20,29,.24);
+      box-shadow: 0 14px 24px rgba(16,19,28,.08);
+      transform: translateY(-1px);
+    }
+    .media-stats-card,
+    .media-progress-card {
+      padding: 14px 16px;
+    }
+    .media-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .media-stat {
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(247,243,236,.9);
+    }
+    .media-stat strong {
+      display: block;
+      font-size: 16px;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+    .media-stat span {
+      font-size: 11px;
+      color: #7e8797;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+    }
+    .media-warning {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #9c5b35;
+      min-height: 18px;
+    }
+    .media-progress-card {
+      display: none;
+      margin-top: 18px;
+    }
+    .media-progress-card.visible {
+      display: block;
+    }
+    .media-progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: #6e7685;
+      margin-bottom: 10px;
+    }
+    .media-progress-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(17,20,29,.08);
+      overflow: hidden;
+    }
+    .media-progress-bar span {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(135deg, #11141d 0%, #524736 100%);
+      transition: width .2s ease;
+    }
+
+    #subcat-field {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity .24s ease, transform .24s ease;
+    }
+    #subcat-field:not([style*="display:none"]) {
+      animation: subcat-reveal .24s ease;
+    }
+
+    .post-submit {
+      display: block;
+      width: 100%;
+      margin: 26px 0 0;
+      border: none;
+      border-radius: 999px;
+      padding: 18px 24px;
+      background: linear-gradient(135deg, #11141d 0%, #23293a 100%);
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: .02em;
+      box-shadow: 0 18px 32px rgba(17,20,29,.22);
+      cursor: pointer;
+      transition: transform .22s ease, box-shadow .22s ease, opacity .22s ease;
+    }
+    .post-submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 22px 36px rgba(17,20,29,.26);
+    }
+    .post-submit:active {
+      transform: translateY(0) scale(.985);
+    }
+    .post-submit:disabled {
+      opacity: .75;
+      cursor: default;
+    }
+
+    .ext-bottom-nav {
+      background: rgba(255,255,255,.88);
+      border-top: 1px solid rgba(20,20,24,.08);
+      box-shadow: 0 -8px 24px rgba(16,19,28,.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .ext-nav-btn {
+      transition: transform .2s ease, opacity .2s ease, color .2s ease;
+    }
+    .ext-nav-btn:active {
+      transform: scale(.97);
+    }
+    .ext-post-btn.active {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    .ext-post-btn.active .ext-post-circle {
+      box-shadow:
+        0 16px 28px rgba(17,20,29,.26),
+        0 0 0 6px rgba(212,175,55,.12);
+      transform: translateY(-2px);
+    }
+    .ext-post-btn.active span {
+      color: var(--text-primary);
+    }
+
+    #success-overlay {
+      background:
+        radial-gradient(circle at top, rgba(212,175,55,.08), transparent 26%),
+        linear-gradient(180deg, rgba(255,255,255,.98), rgba(248,247,243,.98)) !important;
+      gap: 18px !important;
+      padding: 36px 28px !important;
+    }
+    #success-overlay > div:first-child {
+      width: 88px;
+      height: 88px;
+      border-radius: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #f2fff7, #dcfce7);
+      box-shadow: 0 18px 34px rgba(34,197,94,.14);
+    }
+    #success-overlay h2 {
+      margin: 2px 0 0 !important;
+      font-family: var(--font-display) !important;
+      font-size: 34px !important;
+      line-height: .95 !important;
+      font-weight: 700 !important;
+      color: var(--text-primary) !important;
+      letter-spacing: -.02em !important;
+    }
+    #success-overlay p {
+      margin: 0 !important;
+      max-width: 300px !important;
+      font-size: 14px !important;
+      color: #6c7383 !important;
+      line-height: 1.8 !important;
+    }
+    #success-overlay button {
+      background: linear-gradient(135deg, #11141d 0%, #23293a 100%) !important;
+      color: #fff !important;
+      border-radius: 999px !important;
+      padding: 16px 34px !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      box-shadow: 0 18px 30px rgba(17,20,29,.2) !important;
+      transition: transform .22s ease, box-shadow .22s ease !important;
+    }
+    #success-overlay button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 22px 34px rgba(17,20,29,.24) !important;
+    }
+
+    @keyframes subcat-reveal {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body style="background:var(--bg-surface); overflow-y:auto; overflow-x:hidden;">
+  <style>
+    @media (min-width: 1024px) {
+      html, body { overflow-y: auto !important; overflow-x: hidden !important; }
+      .post-header .icon-btn { display: none !important; }
+    }
+  </style>
+  <style>
+    @media (min-width: 1024px) {
+      .post-screen {
+        margin-left: 260px;
+        min-height: 100vh;
+      }
+      .post-header {
+        padding: 14px 32px;
+        min-height: 78px;
+        grid-template-columns: 44px 1fr 44px;
+      }
+      .post-header h2 {
+        font-size: 34px;
+      }
+      .post-form {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 28px 24px 48px;
+      }
+      .post-section-label {
+        margin: 30px 0 14px;
+      }
+      .upload-zone {
+        padding: 36px 28px;
+        border-radius: 28px;
+      }
+      .upload-zone svg {
+        width: 44px;
+        height: 44px;
+      }
+      .upload-zone p strong {
+        font-size: 16px;
+      }
+      .upload-preview {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .post-field,
+      .contact-method-select-row,
+      .contact-method-input-row {
+        padding-left: 22px;
+        padding-right: 22px;
+      }
+      .post-field + .post-field::before,
+      .contact-method-input-row::before {
+        left: 22px;
+        right: 22px;
+      }
+      .post-field input,
+      .post-field select,
+      .post-field textarea,
+      .contact-method-select-row select,
+      .contact-method-input-row input {
+        font-size: 17px;
+        padding-bottom: 18px;
+      }
+      .post-submit {
+        max-width: 420px;
+        margin-left: auto;
+        margin-right: auto;
+        margin-top: 30px;
+        padding: 20px 28px;
+        font-size: 16px;
+      }
+      #success-overlay {
+        left: 260px !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      #success-overlay > div:first-child,
+      #success-overlay h2,
+      #success-overlay p,
+      #success-overlay button {
+        position: relative;
+        z-index: 1;
+      }
+      #success-overlay::before {
+        content: "";
+        width: min(480px, calc(100vw - 260px - 64px));
+        max-width: 480px;
+        min-height: 380px;
+        border-radius: 32px;
+        background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(248,247,243,.98));
+        border: 1px solid rgba(20,20,24,.08);
+        box-shadow: 0 24px 50px rgba(16,19,28,.12);
+        position: absolute;
+      }
+      .ext-bottom-nav {
+        display: none;
+      }
+    }
+  </style>
+
+  <div class="post-screen">
+
+    <!-- TOP BAR -->
+    <div class="post-header">
+      <button class="back-btn dark" onclick="window.location.href='index.html'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M19 12H5M12 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <h2>Post an Item</h2>
+      <button class="icon-btn" onclick="toggleMenu()" style="background:rgba(0,0,0,.06);width:38px;height:38px;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:var(--text-primary);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="18" x2="21" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- FORM -->
+    <div class="post-form">
+
+      <!-- ① CATEGORY ──────────────────────────── -->
+      <div class="media-stats-card">
+        <div class="media-stats-label">Optimization Summary</div>
+        <div class="media-stats-grid">
+          <div class="media-stat">
+            <strong id="media-original-size">0 B</strong>
+            <span>Original</span>
+          </div>
+          <div class="media-stat">
+            <strong id="media-estimated-size">0 B</strong>
+            <span>Estimated Final</span>
+          </div>
+          <div class="media-stat">
+            <strong id="media-savings">0%</strong>
+            <span>Space Saved</span>
+          </div>
+          <div class="media-stat">
+            <strong id="media-selected-count">0 Files</strong>
+            <span>Prepared</span>
+          </div>
+        </div>
+        <div class="media-warning" id="media-warning"></div>
+      </div>
+
+      <div class="media-progress-card" id="media-progress-card">
+        <div class="media-progress-row">
+          <span id="media-progress-label">Preparing upload...</span>
+          <strong id="media-progress-value">0%</strong>
+        </div>
+        <div class="media-progress-bar"><span id="media-progress-bar"></span></div>
+      </div>
+
+      <div class="post-field-card">
+        <div class="post-field">
+          <label>Category</label>
+          <select id="post-category" onchange="updateSubcategory()">
+            <option value="" disabled selected>Select a category</option>
+            <option value="game">Game Accounts</option>
+            <option value="web">Website Templates</option>
+            <option value="canva">Canva Templates</option>
+            <option value="other">Other Digital Assets</option>
+          </select>
+        </div>
+        <!-- Subcategory — injected automatically when category is chosen -->
+        <div class="post-field" id="subcat-field" style="display:none;">
+          <label>Subcategory</label>
+          <select id="post-subcategory">
+            <option value="" disabled selected>Select a subcategory</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ② PHOTOS ─────────────────────────────── -->
+      <div>
+        <div class="media-mode-card">
+          <div class="media-mode-label">Upload Quality</div>
+          <div class="media-mode-grid">
+            <button type="button" class="media-mode-btn" data-mode="high">
+              <strong>High Quality</strong>
+              <span>Sharper media, larger size.</span>
+            </button>
+            <button type="button" class="media-mode-btn active" data-mode="balanced">
+              <strong>Balanced</strong>
+              <span>Best mix of quality and speed.</span>
+            </button>
+            <button type="button" class="media-mode-btn" data-mode="small">
+              <strong>Small Size</strong>
+              <span>Maximum compression for fast delivery.</span>
+            </button>
+          </div>
+        </div>
+        <div class="post-section-label">Photos (max 4, optional)</div>
+        <div class="upload-zone" id="img-upload-zone" onclick="document.getElementById('img-input').click()">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" style="display:block;margin:0 auto 8px;">
+            <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M3 15l5-5 4 4 3-3 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+          </svg>
+          <p><strong>Tap to upload photos</strong></p>
+          <p>JPG, PNG, WEBP · Up to 4 images</p>
+          <input type="file" id="img-input" accept="image/*" multiple />
+        </div>
+        <div class="upload-preview" id="img-preview"></div>
+        <div class="upload-count" id="img-count">0 / 4 photos selected</div>
+      </div>
+
+      <!-- ③ VIDEO ──────────────────────────────── -->
+      <div>
+        <div class="post-section-label">Video (max 60 sec, optional)</div>
+        <div class="upload-zone" id="vid-upload-zone" onclick="document.getElementById('vid-input').click()">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" style="display:block;margin:0 auto 8px;">
+            <rect x="2" y="4" width="15" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M17 9l5-3v12l-5-3V9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <p><strong>Tap to upload a video</strong></p>
+          <p>MP4, MOV · 60 seconds max</p>
+          <input type="file" id="vid-input" accept="video/*" />
+        </div>
+        <div class="upload-count" id="vid-name" style="display:none;"></div>
+      </div>
+
+      <!-- ④ ⑤ ⑥ ⑦ — PRODUCT DETAILS CARD ──────── -->
+      <div class="post-field-card">
+
+        <!-- ④ TITLE -->
+        <div class="post-field">
+          <label>Product Title</label>
+          <input type="text" id="post-title" placeholder="e.g. PUBG Diamond Account" maxlength="80" />
+        </div>
+
+        <!-- ⑤ DESCRIPTION -->
+        <div class="post-field">
+          <label>Description</label>
+          <textarea id="post-desc" placeholder="Describe your product in detail. Include features, condition, and what the buyer will receive." rows="4"></textarea>
+        </div>
+
+        <!-- ⑥ PRICE -->
+        <div class="post-field">
+          <label>Price (USD)</label>
+          <input type="number" id="post-price" placeholder="0.00" min="0" step="0.01" />
+        </div>
+
+        <!-- ⑦ LOCATION -->
+        <div class="post-field">
+          <label>Location</label>
+          <select id="post-location">
+            <option value="" disabled selected>Select a location</option>
+            <option value="Erbil">Erbil</option>
+            <option value="Sulaimaniyah">Sulaimaniyah</option>
+            <option value="Duhok">Duhok</option>
+            <option value="Kirkuk">Kirkuk</option>
+            <option value="Halabja">Halabja</option>
+            <option value="Baghdad">Baghdad</option>
+            <option value="Basra">Basra</option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- ⑧ CONTACT METHOD ──────────────────────── -->
+      <div>
+        <div class="post-section-label">Contact Method</div>
+        <div class="contact-method-wrap">
+          <div class="contact-method-select-row">
+            <label>Platform</label>
+            <select id="contact-platform" onchange="updateContactPlaceholder()">
+              <option value="" disabled selected>Select a contact method</option>
+              <option value="phone">📞 Phone Number</option>
+              <option value="telegram">✈️ Telegram</option>
+              <option value="whatsapp">💬 WhatsApp</option>
+              <option value="instagram">📸 Instagram</option>
+              <option value="facebook">👤 Facebook</option>
+              <option value="discord">🎮 Discord</option>
+              <option value="other">🔗 Other Link</option>
+            </select>
+          </div>
+          <div class="contact-method-input-row">
+            <label id="contact-value-label">Contact Detail</label>
+            <input
+              type="text"
+              id="contact-value"
+              placeholder="Enter your contact detail"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBMIT -->
+      <button class="post-submit" id="submit-btn" onclick="handleSubmit()">
+        Publish Listing
+      </button>
+
+      <div style="height:16px;"></div>
+    </div>
+  </div>
+
+  <!-- DESKTOP SIDEBAR -->
+  <div class="side-menu-overlay" id="side-overlay" onclick="toggleMenu()"></div>
+  <div class="side-menu" id="side-menu">
+    <div class="side-brand">
+      <div class="side-brand-icon">
+        <svg width="20" height="20" viewBox="0 0 48 48" fill="none">
+          <path d="M14 16l10-6 10 6v12l-10 6-10-6V16z" stroke="white" stroke-width="1.5" fill="none"/>
+          <path d="M14 16l10 6 10-6" stroke="white" stroke-width="1.5"/>
+          <path d="M24 22v12" stroke="white" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <span class="side-brand-name">DigiVault</span>
+    </div>
+    <div class="side-menu-header">
+      <div class="side-avatar">D</div>
+      <div><p class="side-name">DigiVault User</p><p class="side-email">user@digvault.com</p></div>
+    </div>
+    <nav class="side-nav">
+      <a href="index.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="1.8"/></svg>
+        Home
+      </a>
+      <a href="index.html#categories" class="side-mobile-hide">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/></svg>
+        Categories
+      </a>
+      <a href="post.html" class="side-mobile-hide" style="color:#fff;border-left-color:rgba(255,255,255,.6);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Post Item
+      </a>
+      <a href="our-store.html" class="side-mobile-hide">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 9l1-5h16l1 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" stroke="currentColor" stroke-width="1.8"/><path d="M9 21V13h6v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Our Store
+      </a>
+      <a href="index.html#coins">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v2m0 6v2M9 12h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Buy Coins
+      </a>
+      <a href="profile.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+        My Profile
+      </a>
+      </nav>
+      <!-- Language -->
+      <div style="padding:12px 16px 4px;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Language</div>
+        <div style="display:flex;gap:6px;">
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">&#x06A9;&#x0648;&#x0631;&#x062F;&#x06CC;</button>
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">&#x0639;&#x0631;&#x0628;&#x064A;</button>
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">English</button>
+        </div>
+      </div>
+      <!-- Follow Us -->
+      <div style="padding:10px 16px 16px;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Follow Us</div>
+        <div style="display:flex;gap:8px;">
+          <a href="#" onclick="return false;" title="Telegram" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2L15 22l-4-9-9-4 20-7z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="#" onclick="return false;" title="Instagram" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" stroke="currentColor" stroke-width="1.8"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+          <a href="#" onclick="return false;" title="Facebook" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="#" onclick="return false;" title="TikTok" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.93a8.2 8.2 0 0 0 4.78 1.52V7a4.85 4.85 0 0 1-1.01-.31z"/></svg></a>
+        </div>
+      </div>
+
+    <button class="side-logout" onclick="doLogout()">Logout</button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="ext-bottom-nav">
+    <a class="ext-nav-btn" href="index.html">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Home</span>
+    </a>
+    <a class="ext-nav-btn" href="index.html#categories">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Categories</span>
+    </a>
+
+    <!-- CENTER POST — active on this page -->
+    <div class="ext-nav-btn ext-post-btn active">
+      <div class="ext-post-circle">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span>Post</span>
+    </div>
+
+    <a class="ext-nav-btn" href="our-store.html">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M3 9l1-5h16l1 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9 21V13h6v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Our Store</span>
+    </a>
+
+    <a class="ext-nav-btn" href="profile.html">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Profile</span>
+    </a>
+  </nav>
+
+  <!-- SUCCESS OVERLAY -->
+  <div id="success-overlay" style="
+    display:none; position:fixed; inset:0; background:#fff; z-index:500;
+    flex-direction:column; align-items:center; justify-content:center;
+    gap:16px; text-align:center; padding:40px; font-family:var(--font-body);
+  ">
+    <div style="animation:pop-in .5s cubic-bezier(.4,0,.2,1);">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" stroke="#22c55e" stroke-width="1.5"/>
+        <path d="M7 12.5l3.5 3.5 6.5-7" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h2 style="font-size:26px;font-weight:700;color:#0f0f0f;">Listing Published!</h2>
+    <p style="font-size:14px;color:#999;max-width:260px;line-height:1.7;">Your product has been submitted and is now live on the marketplace.</p>
+    <button onclick="window.location.href='index.html'" style="
+      background:#0f0f0f;color:#fff;border:none;border-radius:50px;
+      padding:16px 40px;font-family:var(--font-body);font-size:15px;
+      font-weight:600;cursor:pointer;margin-top:8px;
+    ">Back to Home</button>
+  </div>
+
+  <style>
+    @keyframes pop-in {
+      0%   { transform: scale(.72); opacity: 0; }
+      70%  { transform: scale(1.04); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+
+  <script>
+    /* -- Auth guard: fast-path + stale-session -- */
+    (function() {
+      if (sessionStorage.getItem('dv_authed') !== '1') {
+        window.location.replace('index.html');
+      }
+    })();
+
+    function toggleMenu() {
+      document.getElementById('side-menu').classList.toggle('open');
+      document.getElementById('side-overlay').classList.toggle('open');
+    }
+
+    function doLogout() {
+      sessionStorage.removeItem('dv_authed');
+      window.DVAuth.signOut().catch(function(){}).finally(function(){
+        window.location.replace('index.html');
+      });
+    }
+
+    let _postAuthResolved = false;
+    window.DVAuth.onAuthStateChanged(user => {
+      if (_postAuthResolved) return;
+      _postAuthResolved = true;
+      if (!user) {
+        sessionStorage.removeItem('dv_authed');
+        window.location.replace('index.html');
+        return;
+      }
+      sessionStorage.setItem('dv_authed', '1');
+      window.DVDB.doc(`users/${user.uid}`).get().then(snap => {
+        if (!snap.exists) return;
+        const d = snap.data();
+        document.querySelectorAll('.side-name').forEach(el => el.textContent = d.name || user.email);
+        document.querySelectorAll('.side-email').forEach(el => el.textContent = user.email);
+        document.querySelectorAll('.side-avatar').forEach(el => el.textContent = d.avatarLetter || (d.name||'D')[0].toUpperCase());
+      }).catch(() => {});
+    });
+
+    /* ── Contact placeholder map ─────────────── */
+    const contactPlaceholders = {
+      phone:     { label: 'Phone Number',  placeholder: '+1 234 567 8900' },
+      telegram:  { label: 'Telegram',      placeholder: '@yourusername'   },
+      whatsapp:  { label: 'WhatsApp',      placeholder: '+1 234 567 8900' },
+      instagram: { label: 'Instagram',     placeholder: '@yourprofile'    },
+      facebook:  { label: 'Facebook',      placeholder: 'facebook.com/yourprofile' },
+      discord:   { label: 'Discord',       placeholder: 'Username#0000 or server link' },
+      other:     { label: 'Link / Detail', placeholder: 'https://yourlink.com' },
+    };
+
+    function updateContactPlaceholder() {
+      const platform = document.getElementById('contact-platform').value;
+      const info = contactPlaceholders[platform];
+      if (!info) return;
+      document.getElementById('contact-value-label').textContent = info.label;
+      document.getElementById('contact-value').placeholder = info.placeholder;
+      document.getElementById('contact-value').type = (platform === 'phone' || platform === 'whatsapp') ? 'tel' : 'text';
+    }
+
+    /* ── Image upload preview ────────────────── */
+    const imgInput   = document.getElementById('img-input');
+    const imgPreview = document.getElementById('img-preview');
+    const imgCount   = document.getElementById('img-count');
+    let selectedImages = [];
+
+    imgInput.addEventListener('change', function () {
+      const toAdd = Array.from(this.files).slice(0, 4 - selectedImages.length);
+      toAdd.forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        selectedImages.push(file);
+        const reader = new FileReader();
+        reader.onload = e => {
+          const thumb = document.createElement('div');
+          thumb.className = 'upload-thumb';
+          const idx = selectedImages.indexOf(file);
+          thumb.innerHTML = `<img src="${e.target.result}" alt="preview"/><button class="thumb-remove" onclick="removeImage(${idx},this)">✕</button>`;
+          imgPreview.appendChild(thumb);
+          updateImgCount();
+        };
+        reader.readAsDataURL(file);
+      });
+      this.value = '';
+      refreshPreparedMedia().catch(err => {
+        console.error('[DV] image optimize error:', err);
+      });
+    });
+
+    function removeImage(idx, btn) {
+      selectedImages.splice(idx, 1);
+      btn.closest('.upload-thumb').remove();
+      imgPreview.querySelectorAll('.upload-thumb').forEach((t, i) =>
+        t.querySelector('.thumb-remove').setAttribute('onclick', `removeImage(${i},this)`)
+      );
+      updateImgCount();
+      refreshPreparedMedia().catch(err => {
+        console.error('[DV] image remove optimize error:', err);
+      });
+    }
+    function updateImgCount() { imgCount.textContent = `${selectedImages.length} / 4 photos selected`; }
+
+    /* ── Video upload ────────────────────────── */
+    const vidInput = document.getElementById('vid-input');
+    const vidName  = document.getElementById('vid-name');
+    vidInput.addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const tmp = document.createElement('video');
+      tmp.preload = 'metadata'; tmp.src = url;
+      tmp.onloadedmetadata = () => {
+        URL.revokeObjectURL(url);
+        if (tmp.duration > 60) {
+          alert('Please select a video under 60 seconds.');
+          vidInput.value = ''; vidName.style.display = 'none';
+        } else {
+          vidName.textContent = `✓ ${file.name} (${Math.round(tmp.duration)}s)`;
+          vidName.style.display = 'block';
+          const zone = document.querySelector('#vid-upload-zone p:first-of-type');
+          if (zone) zone.innerHTML = `<strong>${file.name}</strong>`;
+          refreshPreparedMedia().catch(err => {
+            console.error('[DV] video optimize error:', err);
+          });
+        }
+      };
+    });
+
+    const modeButtons = Array.from(document.querySelectorAll('.media-mode-btn'));
+    const mediaOriginalSizeEl = document.getElementById('media-original-size');
+    const mediaEstimatedSizeEl = document.getElementById('media-estimated-size');
+    const mediaSavingsEl = document.getElementById('media-savings');
+    const mediaSelectedCountEl = document.getElementById('media-selected-count');
+    const mediaWarningEl = document.getElementById('media-warning');
+    const mediaProgressCard = document.getElementById('media-progress-card');
+    const mediaProgressLabel = document.getElementById('media-progress-label');
+    const mediaProgressValue = document.getElementById('media-progress-value');
+    const mediaProgressBar = document.getElementById('media-progress-bar');
+    let currentCompressionMode = 'balanced';
+    let preparedImages = [];
+    let preparedVideo = null;
+    let uploadLockedUntil = 0;
+
+    function showMediaProgress(label, percent) {
+      mediaProgressCard.classList.add('visible');
+      mediaProgressLabel.textContent = label;
+      mediaProgressValue.textContent = `${percent}%`;
+      mediaProgressBar.style.width = `${percent}%`;
+    }
+
+    function hideMediaProgress() {
+      mediaProgressCard.classList.remove('visible');
+      mediaProgressLabel.textContent = 'Preparing upload...';
+      mediaProgressValue.textContent = '0%';
+      mediaProgressBar.style.width = '0%';
+    }
+
+    function bindDropZone(zoneId, handler) {
+      const zone = document.getElementById(zoneId);
+      if (!zone) return;
+      ['dragenter', 'dragover'].forEach(type => {
+        zone.addEventListener(type, event => {
+          event.preventDefault();
+          zone.classList.add('is-dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(type => {
+        zone.addEventListener(type, event => {
+          event.preventDefault();
+          zone.classList.remove('is-dragover');
+        });
+      });
+      zone.addEventListener('drop', handler);
+    }
+
+    function updateMediaSummary() {
+      const originalBytes = selectedImages.reduce((sum, file) => sum + (file.size || 0), 0) + ((vidInput.files[0] && vidInput.files[0].size) || 0);
+      const preparedBytes = preparedImages.reduce((sum, item) => sum + (item.bytesAfter || 0), 0)
+        + (preparedVideo ? (preparedVideo.bytesAfter || 0) : 0);
+      const preparedCount = preparedImages.length + (preparedVideo ? 1 : 0);
+      const savings = originalBytes > 0 ? Math.max(0, Math.round((1 - (preparedBytes / originalBytes)) * 100)) : 0;
+      const warnings = [];
+      if (originalBytes > 12 * 1024 * 1024) warnings.push('Large media detected. Compression may take a little longer.');
+      if (preparedVideo?.duration > 45) warnings.push('Video is close to the 60 second limit.');
+      if (preparedVideo?.warnings?.length) warnings.push(preparedVideo.warnings[0]);
+
+      mediaOriginalSizeEl.textContent = window.DVPerf ? window.DVPerf.formatBytes(originalBytes) : '0 B';
+      mediaEstimatedSizeEl.textContent = window.DVPerf ? window.DVPerf.formatBytes(preparedBytes) : '0 B';
+      mediaSavingsEl.textContent = `${savings}%`;
+      mediaSelectedCountEl.textContent = `${preparedCount} File${preparedCount === 1 ? '' : 's'}`;
+      mediaWarningEl.textContent = warnings[0] || '';
+    }
+
+    async function refreshPreparedMedia() {
+      if (!window.DVPerf) return;
+
+      preparedImages.forEach(item => window.DVPerf.revokePreparedMedia(item));
+      if (preparedVideo) window.DVPerf.revokePreparedMedia(preparedVideo);
+      preparedImages = [];
+      preparedVideo = null;
+
+      if (!selectedImages.length && !vidInput.files[0]) {
+        updateMediaSummary();
+        hideMediaProgress();
+        return;
+      }
+
+      for (let i = 0; i < selectedImages.length; i += 1) {
+        showMediaProgress(`Optimizing photo ${i + 1}/${selectedImages.length}...`, Math.max(8, Math.round(((i + 1) / Math.max(selectedImages.length, 1)) * 70)));
+        const prepared = await window.DVPerf.optimizeImage(selectedImages[i], { preset: currentCompressionMode });
+        prepared.originalFile = selectedImages[i];
+        if (preparedImages.some(item => item.hash === prepared.hash)) continue;
+        preparedImages.push(prepared);
+      }
+
+      const videoFile = vidInput.files[0];
+      if (videoFile) {
+        showMediaProgress('Optimizing video...', 82);
+        preparedVideo = await window.DVPerf.optimizeVideo(videoFile, { preset: currentCompressionMode });
+        preparedVideo.originalFile = videoFile;
+      }
+
+      showMediaProgress('Media ready', 100);
+      setTimeout(hideMediaProgress, 320);
+      updateMediaSummary();
+    }
+
+    modeButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const nextMode = button.dataset.mode || 'balanced';
+        if (nextMode === currentCompressionMode) return;
+        currentCompressionMode = nextMode;
+        modeButtons.forEach(item => item.classList.toggle('active', item === button));
+        refreshPreparedMedia().catch(err => {
+          console.error('[DV] refresh optimize error:', err);
+          mediaWarningEl.textContent = err.message || 'Could not re-optimize selected media.';
+          hideMediaProgress();
+        });
+      });
+    });
+
+    bindDropZone('img-upload-zone', event => {
+      const files = Array.from(event.dataTransfer?.files || []).filter(file => file.type.startsWith('image/')).slice(0, 4 - selectedImages.length);
+      files.forEach(file => {
+        selectedImages.push(file);
+        const reader = new FileReader();
+        reader.onload = e => {
+          const thumb = document.createElement('div');
+          thumb.className = 'upload-thumb';
+          const idx = selectedImages.indexOf(file);
+          thumb.innerHTML = `<img src="${e.target.result}" alt="preview"/><button class="thumb-remove" onclick="removeImage(${idx},this)">✕</button>`;
+          imgPreview.appendChild(thumb);
+          updateImgCount();
+        };
+        reader.readAsDataURL(file);
+      });
+      refreshPreparedMedia().catch(err => console.error('[DV] image drop optimize error:', err));
+    });
+
+    bindDropZone('vid-upload-zone', event => {
+      const file = Array.from(event.dataTransfer?.files || []).find(item => item.type.startsWith('video/'));
+      if (!file) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      vidInput.files = transfer.files;
+      const url = URL.createObjectURL(file);
+      const tmp = document.createElement('video');
+      tmp.preload = 'metadata';
+      tmp.src = url;
+      tmp.onloadedmetadata = () => {
+        URL.revokeObjectURL(url);
+        if (tmp.duration > 60) {
+          alert('Please select a video under 60 seconds.');
+          vidInput.value = '';
+          vidName.style.display = 'none';
+          updateMediaSummary();
+          return;
+        }
+        vidName.textContent = `✓ ${file.name} (${Math.round(tmp.duration)}s)`;
+        vidName.style.display = 'block';
+        const zone = document.querySelector('#vid-upload-zone p:first-of-type');
+        if (zone) zone.innerHTML = `<strong>${file.name}</strong>`;
+        refreshPreparedMedia().catch(err => console.error('[DV] video drop optimize error:', err));
+      };
+    });
+
+    /* ── Category helpers ────────────────────── */
+    updateMediaSummary();
+
+    async function uploadPreparedAsset(user, docId, prepared, kind, onProgress) {
+      const safeName = window.DVPerf.getOutputName(prepared.originalFile.name, prepared.hash, prepared.extension);
+      const basePath = `products/${user.uid}/${docId}/${kind}/${safeName}`;
+      const cacheControl = 'public,max-age=31536000,immutable';
+      const mediaUpload = await window.DVPerf.uploadPreparedMedia(
+        window.DVStorage,
+        basePath,
+        prepared,
+        {
+          originalName: prepared.originalFile.name,
+          hash: prepared.hash,
+          metadata: {
+            cacheControl,
+            contentType: prepared.mimeType,
+            customMetadata: {
+              hash: prepared.hash,
+              originalName: prepared.originalFile.name,
+              originalSize: String(prepared.originalFile.size),
+              optimizedSize: String(prepared.bytesAfter),
+              userId: user.uid
+            }
+          },
+          onProgress
+        },
+      );
+      return {
+        url: mediaUpload.url,
+        storagePath: basePath,
+        thumbUrl: mediaUpload.url,
+        thumbPath: '',
+        deletedOriginals: mediaUpload.deletedOriginals || []
+      };
+    }
+
+    const CAT_NAME = {
+      game:'Game Accounts', web:'Website Templates',
+      canva:'Canva Templates', other:'Other Digital'
+    };
+    const CAT_EMOJI = { game:'🎮', web:'🌐', canva:'🎨', other:'💾' };
+
+    /* ── Subcategory options ─────────────────── */
+    const SUBCAT_OPTIONS = {
+      game:  ['PUBG', 'Fortnite', 'eFootball', 'Clash Royale'],
+      web:   ['Ecommerce', 'Portfolio', 'Agency', 'Restaurant'],
+      canva: ['Instagram', 'Business', 'Resume', 'Menu'],
+      other: ['E-books', 'Music', 'NFTs', 'Misc'],
+    };
+
+    function updateSubcategory() {
+      const cat   = document.getElementById('post-category').value;
+      const field = document.getElementById('subcat-field');
+      const sel   = document.getElementById('post-subcategory');
+      const opts  = SUBCAT_OPTIONS[cat];
+      if (!opts) { field.style.display = 'none'; sel.value = ''; return; }
+      sel.innerHTML = '<option value="" disabled selected>Select a subcategory</option>';
+      opts.forEach(function(name) {
+        const o = document.createElement('option');
+        o.value = name;
+        o.textContent = name;
+        sel.appendChild(o);
+      });
+      field.style.display = '';
+    }
+/* ── Submit — real Firestore + Storage save ─ */
+async function handleSubmit() {
+  const user = window.DVAuth.currentUser;
+  if (!user) { window.location.replace('index.html'); return; }
+
+  const category    = document.getElementById('post-category').value;
+  const subcategory = (document.getElementById('post-subcategory').value || '').trim();
+  const title    = document.getElementById('post-title').value.trim();
+  const desc     = document.getElementById('post-desc').value.trim();
+  const priceRaw = document.getElementById('post-price').value.trim();
+  const location = document.getElementById('post-location').value;
+  const platform = document.getElementById('contact-platform').value;
+  const contact  = document.getElementById('contact-value').value.trim();
+
+  if (!category) { alert('Please select a category.'); return; }
+  if (!title)    { alert('Please enter a product title.'); return; }
+  if (!desc)     { alert('Please add a description.'); return; }
+  if (!priceRaw) { alert('Please enter a price.'); return; }
+  if (!platform) { alert('Please select a contact method.'); return; }
+  if (!contact)  { alert('Please enter your contact detail.'); return; }
+
+  const price = parseFloat(priceRaw);
+  if (isNaN(price) || price < 0) {
+    alert('Please enter a valid price.');
+    return;
+  }
+
+  const btn = document.getElementById('submit-btn');
+  if (Date.now() < uploadLockedUntil) {
+    alert('Please wait a moment before publishing again.');
+    return;
+  }
+  btn.disabled = true;
+
+  try {
+    /* Get user profile + coin check */
+    const userSnap  = await window.DVDB.doc(`users/${user.uid}`).get();
+    const userData  = userSnap.exists ? userSnap.data() : { name: user.email };
+    const userCoins = userData.coins || 0;
+
+    /* ADMIN EMAIL */
+    const isAdmin = user.email === 'ra1@gmail.com';
+
+    if (!isAdmin && userCoins < 5) {
+      alert('Need 5 coins to publish');
+      btn.disabled = false;
+      return;
+    }
+
+    await refreshPreparedMedia();
+
+    /* Create Firestore doc */
+    const docRef = window.DVDB.collection('products').doc();
+    const docId  = docRef.id;
+
+    const totalBytes = preparedImages.reduce((sum, item) => sum + (item.bytesAfter || 0), 0)
+      + (preparedVideo ? (preparedVideo.bytesAfter || 0) : 0);
+    let uploadedBytes = 0;
+    const imageUrls = [];
+    const imageThumbnails = [];
+    const mediaItems = [];
+    const mediaHashes = [];
+    let videoUrl = null;
+    let videoThumbnail = '';
+
+    function updateUploadProgress(label, currentChunkBytes) {
+      const percent = totalBytes > 0 ? Math.min(100, Math.round(((uploadedBytes + currentChunkBytes) / totalBytes) * 100)) : 100;
+      showMediaProgress(label, percent);
+      btn.textContent = label;
+    }
+
+    for (let i = 0; i < preparedImages.length; i++) {
+      const prepared = preparedImages[i];
+      const chunkBytes = prepared.bytesAfter || 0;
+      const uploaded = await uploadPreparedAsset(user, docId, prepared, 'images', snap => {
+        updateUploadProgress(`Uploading image ${i + 1}/${preparedImages.length}...`, snap.bytesTransferred);
+      });
+      uploadedBytes += chunkBytes;
+      imageUrls.push(uploaded.url);
+      if (uploaded.thumbUrl) imageThumbnails.push(uploaded.thumbUrl);
+      mediaHashes.push(prepared.hash);
+      mediaItems.push({
+        type: 'image',
+        url: uploaded.url,
+        thumbUrl: uploaded.thumbUrl || uploaded.url,
+        width: prepared.width || 0,
+        height: prepared.height || 0,
+        mimeType: prepared.mimeType,
+        size: prepared.bytesAfter,
+        hash: prepared.hash
+      });
+    }
+
+    if (preparedVideo) {
+      preparedVideo.originalFile = vidInput.files[0];
+      const chunkBytes = preparedVideo.bytesAfter || 0;
+      const uploaded = await uploadPreparedAsset(user, docId, preparedVideo, 'videos', snap => {
+        updateUploadProgress('Uploading video...', snap.bytesTransferred);
+      });
+      uploadedBytes += chunkBytes;
+      videoUrl = uploaded.url;
+      videoThumbnail = '';
+      mediaHashes.push(preparedVideo.hash);
+      mediaItems.push({
+        type: 'video',
+        url: uploaded.url,
+        thumbUrl: '',
+        poster: '',
+        width: preparedVideo.width || 0,
+        height: preparedVideo.height || 0,
+        duration: preparedVideo.duration || 0,
+        mimeType: preparedVideo.mimeType,
+        size: preparedVideo.bytesAfter,
+        hash: preparedVideo.hash
+      });
+    }
+
+   /* Save Firestore */
+btn.textContent = 'Saving...';
+
+await docRef.set({
+  ownerId: user.uid,
+  ownerEmail: user.email || '',
+  ownerName: userData.name || user.displayName || user.email || 'DigiVault User',
+  seller: userData.name || user.displayName || user.email || 'DigiVault User',
+
+  title,
+  description: desc,
+  desc,
+
+  price,
+  priceDisplay: `$${price.toFixed(2)}`,
+
+  category: CAT_NAME[category] || category,
+  sub: CAT_NAME[category] || category,
+  subcategory: subcategory || '',
+
+  contactPlatform: platform,
+  contactValue: contact,
+  contact: { platform, value: contact },
+
+  images: imageUrls,
+  imageUrls,
+  imageThumbnails,
+  mediaItems,
+  mediaHashes,
+  thumbnail: imageThumbnails[0] || imageUrls[0] || '',
+  primaryThumb: imageThumbnails[0] || imageUrls[0] || '',
+  video: videoUrl || '',
+  videoUrl: videoUrl || '',
+  videoThumbnail,
+  previewVideo: videoUrl || '',
+
+  status: 'live',
+
+  /* ADMIN / USER SYSTEM */
+  source: isAdmin ? 'admin' : 'user',
+  role: isAdmin ? 'admin' : 'user',
+  isStoreProduct: isAdmin,
+
+  emoji: CAT_EMOJI[category] || '📦',
+  location: location || 'Not specified',
+  views: 0,
+
+  createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+});
+
+/* Deduct coins (ONLY USER) */
+if (!isAdmin) {
+  await window.DVDB.doc(`users/${user.uid}`).update({
+    coins: firebase.firestore.FieldValue.increment(-5),
+  });
+}
+
+uploadLockedUntil = Date.now() + 4000;
+if (window.DVPerf && window.DVPerf.clearCache) {
+  window.DVPerf.clearCache('products:list:v2');
+}
+showMediaProgress('Listing published', 100);
+btn.textContent = 'Listing Published';
+
+/* Success */
+document.getElementById('success-overlay').style.display = 'flex';
+
+} catch (e) {
+  console.error('[DV] post error:', e);
+  alert(`Failed to publish listing. ${e && e.message ? e.message : 'Please try again.'}`);
+
+  hideMediaProgress();
+  btn.textContent = 'Publish Listing';
+  btn.disabled = false;
+}
+}
+  </script>
+  <script src="data.js"></script>
+</body>
+</html>

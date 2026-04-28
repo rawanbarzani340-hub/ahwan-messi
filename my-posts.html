@@ -1,0 +1,906 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Posts - DigiVault</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script src="firebase.js"></script>
+  <style>
+    body { background: var(--bg-surface); overflow-y: auto; overflow-x: hidden; }
+
+    .mp-page {
+      min-height: 100vh;
+      padding-bottom: calc(var(--nav-h) + 24px);
+      font-family: var(--font-body);
+    }
+
+    /* â”€â”€ TOP BAR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .mp-topbar {
+      height: var(--topbar-h);
+      display: flex; align-items: center; gap: 14px;
+      padding: 0 20px; background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+    .mp-topbar h2 { font-size: 17px; font-weight: 700; color: var(--text-primary); flex: 1; }
+    .mp-new-btn {
+      background: var(--bg-dark); color: #fff;
+      border: none; border-radius: 20px; padding: 8px 16px;
+      font-family: var(--font-body); font-size: 13px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      transition: opacity .2s;
+    }
+    .mp-new-btn:hover { opacity: .85; }
+
+    /* â”€â”€ STATS HERO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .mp-hero {
+      background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+      margin: 16px 16px 0; border-radius: var(--radius-xl);
+      padding: 24px 20px; display: flex;
+      box-shadow: var(--shadow-lg);
+    }
+    .mp-hero-stat {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      border-right: 1px solid rgba(255,255,255,.1);
+    }
+    .mp-hero-stat:last-child { border-right: none; }
+    .mp-hero-stat strong { font-size: 22px; font-weight: 800; color: #fff; font-family: var(--font-display); }
+    .mp-hero-stat span   { font-size: 11px; color: rgba(255,255,255,.45); text-transform: uppercase; letter-spacing: .05em; text-align: center; }
+
+    /* â”€â”€ FILTER TABS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .mp-filters { display: flex; gap: 8px; padding: 16px 16px 0; overflow-x: auto; scrollbar-width: none; }
+    .mp-filters::-webkit-scrollbar { display: none; }
+    .mp-filter-chip {
+      flex-shrink: 0; padding: 7px 16px; border-radius: 20px;
+      border: 1.5px solid var(--border); background: #fff;
+      font-family: var(--font-body); font-size: 12px; font-weight: 500;
+      color: var(--text-secondary); cursor: pointer; transition: all .2s; white-space: nowrap;
+    }
+    .mp-filter-chip.active,
+    .mp-filter-chip:hover { background: var(--bg-dark); border-color: var(--bg-dark); color: #fff; }
+
+    /* â”€â”€ SECTION LABEL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .mp-section-label {
+      padding: 20px 20px 10px; font-size: 11px; font-weight: 700;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em;
+    }
+
+    /* â”€â”€ POST CARD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .mp-list { padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    .mp-card {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      transition: box-shadow .18s;
+    }
+    .mp-card:hover { box-shadow: var(--shadow-md); }
+    .mp-card.is-sold { opacity: .72; }
+
+    /* card top row */
+    .mp-card-main {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px;
+    }
+    .mp-card-img {
+      width: 60px; height: 60px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; flex-shrink: 0; position: relative; overflow: hidden;
+    }
+    .mp-thumb-sold {
+      display: none; position: absolute; inset: 0;
+      background: rgba(0,0,0,.45);
+      align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 900; color: #ef4444;
+      letter-spacing: .1em; text-transform: uppercase;
+    }
+    .mp-card.is-sold .mp-thumb-sold { display: flex; }
+
+    .mp-card-body { flex: 1; min-width: 0; }
+    .mp-card-title  { font-size: 14px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mp-card-meta   { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .mp-card-price  { font-size: 15px; font-weight: 800; color: var(--text-primary); margin-top: 5px; }
+
+    .mp-card-right  { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+    .mp-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .mp-badge.live    { background: #dcfce7; color: #16a34a; }
+    .mp-badge.pending { background: #fef9c3; color: #a16207; }
+    .mp-badge.sold    { background: #fee2e2; color: #ef4444; }
+
+    /* card action bar â€” divider at bottom of card */
+    .mp-card-actions {
+      display: flex; border-top: 1px solid var(--border);
+    }
+    .mp-action-btn {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 8px;
+      background: none; border: none; border-right: 1px solid var(--border);
+      font-family: var(--font-body); font-size: 12px; font-weight: 600;
+      color: var(--text-secondary); cursor: pointer;
+      transition: background .18s, color .18s;
+    }
+    .mp-action-btn:last-child { border-right: none; }
+    .mp-action-btn:hover               { background: var(--bg-surface); color: var(--text-primary); }
+    .mp-action-btn.delete:hover        { background: #fef2f2; color: #ef4444; }
+    .mp-action-btn.mark-sold:hover     { background: #fef2f2; color: #ef4444; }
+    .mp-action-btn.mark-sold.is-active { color: #ef4444; }
+    .mp-action-btn.mark-sold.is-active:hover { background: #fef2f2; }
+
+    /* â”€â”€ EMPTY STATE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .mp-empty { text-align: center; padding: 60px 32px; }
+    .mp-empty-icon { font-size: 56px; margin-bottom: 16px; }
+    .mp-empty h3 { font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+    .mp-empty p  { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; }
+
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       MODALS (shared slide-up style)
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    .mp-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5);
+      z-index: 300; display: none;
+      align-items: flex-end; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .mp-overlay.active { display: flex; }
+    .mp-sheet {
+      background: #fff; border-radius: 28px 28px 0 0;
+      width: 100%; max-width: 480px;
+      display: flex; flex-direction: column;
+      animation: slide-up-modal .3s var(--trans);
+      max-height: 92vh; overflow-y: auto;
+    }
+
+    /* â”€â”€ DELETE sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .mp-sheet-simple {
+      padding: 28px 24px 40px; gap: 14px; display: flex; flex-direction: column;
+    }
+    .mp-sheet-simple h3 { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+    .mp-sheet-simple p  { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+    .btn-danger {
+      background: #ef4444; color: #fff; border: none; border-radius: 50px;
+      padding: 16px; width: 100%; font-family: var(--font-body);
+      font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity .2s;
+    }
+    .btn-danger:hover { opacity: .88; }
+
+    /* â”€â”€ EDIT sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .edit-sheet-header {
+      padding: 22px 20px 0; display: flex; align-items: center; gap: 12px;
+      position: sticky; top: 0; background: #fff; z-index: 2;
+      border-bottom: 1px solid var(--border); padding-bottom: 16px;
+    }
+    .edit-sheet-header h3 { font-size: 18px; font-weight: 700; color: var(--text-primary); flex: 1; }
+    .edit-close-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--bg-surface); border: none;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text-secondary); flex-shrink: 0;
+      transition: background .2s;
+    }
+    .edit-close-btn:hover { background: var(--bg-surface2); }
+
+    /* Locked notice banner */
+    .edit-locked-notice {
+      margin: 14px 16px 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .edit-locked-notice svg { flex-shrink: 0; margin-top: 1px; color: var(--text-muted); }
+    .edit-locked-notice p {
+      font-size: 12px; color: var(--text-muted); line-height: 1.5; margin: 0;
+    }
+    .edit-locked-notice p strong { color: var(--text-secondary); }
+
+    /* Read-only preview row (locked fields) */
+    .edit-locked-row {
+      margin: 16px 16px 0;
+      background: #fff; border: 1px solid var(--border);
+      border-radius: var(--radius-md); overflow: hidden;
+    }
+    .edit-locked-field {
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .edit-locked-field:last-child { border-bottom: none; }
+    .edit-locked-field-label {
+      font-size: 11px; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .05em; min-width: 64px; flex-shrink: 0;
+    }
+    .edit-locked-field-value {
+      font-size: 13px; color: var(--text-muted); flex: 1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .edit-lock-icon { color: var(--border); flex-shrink: 0; }
+
+    /* Editable fields label */
+    .edit-section-label {
+      padding: 20px 16px 8px; font-size: 11px; font-weight: 700;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em;
+    }
+
+    /* Editable field card (reuse post-form styles) */
+    .edit-field-card {
+      margin: 0 16px; background: #fff;
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      overflow: hidden; box-shadow: var(--shadow-sm);
+    }
+    .edit-field {
+      padding: 0 16px; border-bottom: 1px solid var(--border);
+    }
+    .edit-field:last-child { border-bottom: none; }
+    .edit-field label {
+      display: block; font-size: 11px; font-weight: 700;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em;
+      padding-top: 14px; margin-bottom: 4px;
+    }
+    .edit-field input,
+    .edit-field textarea,
+    .edit-field select {
+      width: 100%; border: none; outline: none;
+      font-family: var(--font-body); font-size: 15px;
+      color: var(--text-primary); background: transparent;
+      padding: 4px 0 14px;
+    }
+    .edit-field textarea { resize: none; line-height: 1.6; min-height: 80px; }
+    .edit-field select   { cursor: pointer; }
+    .edit-field input::placeholder,
+    .edit-field textarea::placeholder { color: var(--text-muted); }
+
+    /* Contact method sub-field */
+    .edit-contact-wrap {
+      margin: 0 16px; background: #fff;
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      overflow: hidden; box-shadow: var(--shadow-sm);
+    }
+    .edit-contact-wrap .edit-field { padding: 0 16px; }
+
+    /* Save button */
+    .edit-save-btn {
+      margin: 20px 16px 40px;
+      background: var(--text-primary); color: #fff;
+      border: none; border-radius: 50px; padding: 18px 32px; width: calc(100% - 32px);
+      font-family: var(--font-body); font-size: 16px; font-weight: 700;
+      cursor: pointer; letter-spacing: .02em;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .edit-save-btn:hover  { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+    .edit-save-btn:active { transform: scale(.98); }
+
+    /* â”€â”€ MARK SOLD sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* reuses .mp-sheet-simple */
+
+    @media (min-width: 480px) { .mp-page { max-width: 430px; margin: 0 auto; } }
+    @media (min-width: 1024px) {
+      html, body { overflow-y: auto !important; overflow-x: hidden !important; }
+      .mp-page { max-width: 100% !important; padding-left: 260px !important; padding-right: 0 !important; }
+      .mp-topbar { padding-left: 40px !important; padding-right: 40px !important; }
+      .mp-list, .mp-hero, .mp-filters, .mp-section-label { max-width: 760px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mp-page">
+
+    <!-- TOP BAR -->
+    <div class="mp-topbar">
+      <button class="back-btn dark" onclick="window.location.href='profile.html'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M19 12H5M12 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <h2>My Posts</h2>
+      <button class="mp-new-btn" onclick="window.location.href='post.html'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        New Post
+      </button>
+    </div>
+
+    <!-- STATS HERO -->
+    <div class="mp-hero">
+      <div class="mp-hero-stat"><strong id="stat-total">0</strong><span>Total</span></div>
+      <div class="mp-hero-stat"><strong id="stat-live">0</strong><span>Live</span></div>
+      <div class="mp-hero-stat"><strong id="stat-sold">0</strong><span>Sold</span></div>
+    </div>
+
+    <!-- FILTER TABS -->
+    <div class="mp-filters">
+      <button class="mp-filter-chip active" onclick="filterPosts(this,'all')">All</button>
+      <button class="mp-filter-chip" onclick="filterPosts(this,'live')">Live</button>
+      <button class="mp-filter-chip" onclick="filterPosts(this,'sold')">Sold</button>
+    </div>
+
+    <div class="mp-section-label" id="mp-section-label">All Posts</div>
+    <div class="mp-list" id="mp-list"></div>
+    <div style="height:16px;"></div>
+
+  </div><!-- /mp-page -->
+
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       EDIT SHEET
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+  <div class="mp-overlay" id="edit-overlay" onclick="closeOverlay(event,'edit-overlay')">
+    <div class="mp-sheet" id="edit-sheet">
+
+      <!-- Header -->
+      <div class="edit-sheet-header">
+        <h3>Edit Listing</h3>
+        <button class="edit-close-btn" onclick="document.getElementById('edit-overlay').classList.remove('active')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Locked fields notice -->
+      <div class="edit-locked-notice">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <p><strong>Photos, Video, Category and Title</strong> cannot be changed after publishing.</p>
+      </div>
+
+      <!-- Locked read-only preview -->
+      <div class="edit-locked-row">
+        <div class="edit-locked-field">
+          <span class="edit-locked-field-label">Category</span>
+          <span class="edit-locked-field-value" id="edit-locked-category">-</span>
+          <svg class="edit-lock-icon" width="13" height="13" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        </div>
+        <div class="edit-locked-field">
+          <span class="edit-locked-field-label">Title</span>
+          <span class="edit-locked-field-value" id="edit-locked-title">-</span>
+          <svg class="edit-lock-icon" width="13" height="13" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Editable fields -->
+      <div class="edit-section-label">Editable Fields</div>
+
+      <div class="edit-field-card">
+        <div class="edit-field">
+          <label>Description</label>
+          <textarea id="edit-desc" rows="4" placeholder="Describe your product in detail..."></textarea>
+        </div>
+        <div class="edit-field">
+          <label>Price (USD)</label>
+          <input type="number" id="edit-price" placeholder="0.00" min="0" step="0.01" />
+        </div>
+        <div class="edit-field">
+          <label>Location</label>
+          <input type="text" id="edit-location" placeholder="e.g. Erbil, Iraq" />
+        </div>
+      </div>
+
+      <!-- Contact Method -->
+      <div class="edit-section-label">Contact Method</div>
+      <div class="edit-contact-wrap">
+        <div class="edit-field">
+          <label>Platform</label>
+          <select id="edit-contact-platform" onchange="updateEditContactPlaceholder()">
+            <option value="phone">Phone Number</option>
+            <option value="telegram">Telegram</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="instagram">Instagram</option>
+            <option value="facebook">Facebook</option>
+            <option value="discord">Discord</option>
+            <option value="other">Other Link</option>
+          </select>
+        </div>
+        <div class="edit-field">
+          <label id="edit-contact-value-label">Contact Detail</label>
+          <input type="text" id="edit-contact-value" placeholder="Enter your contact detail" />
+        </div>
+      </div>
+
+      <button class="edit-save-btn" onclick="saveEdit()">Save Changes</button>
+
+    </div>
+  </div>
+
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       DELETE SHEET
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+  <div class="mp-overlay" id="delete-overlay" onclick="closeOverlay(event,'delete-overlay')">
+    <div class="mp-sheet">
+      <div class="mp-sheet-simple">
+        <h3>Delete Listing?</h3>
+        <p>This will permanently remove your listing from the marketplace. This action cannot be undone.</p>
+        <button class="btn-danger" id="confirm-delete-btn">Yes, Delete</button>
+        <button class="btn-outline full" onclick="document.getElementById('delete-overlay').classList.remove('active')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       MARK AS SOLD SHEET
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+  <div class="mp-overlay" id="sold-overlay" onclick="closeOverlay(event,'sold-overlay')">
+    <div class="mp-sheet">
+      <div class="mp-sheet-simple">
+        <h3 id="sold-sheet-title">Mark as Sold?</h3>
+        <p id="sold-sheet-desc">This will mark your listing as sold. Buyers will see it as unavailable. You can undo this at any time.</p>
+        <button class="btn-primary full" id="confirm-sold-btn">Yes, Mark Sold</button>
+        <button class="btn-outline full" onclick="document.getElementById('sold-overlay').classList.remove('active')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DESKTOP SIDEBAR -->
+  <div class="side-menu-overlay" id="side-overlay" onclick="this.classList.remove('open');document.getElementById('side-menu').classList.remove('open');"></div>
+  <div class="side-menu" id="side-menu">
+    <div class="side-brand">
+      <div class="side-brand-icon">
+        <svg width="20" height="20" viewBox="0 0 48 48" fill="none">
+          <path d="M14 16l10-6 10 6v12l-10 6-10-6V16z" stroke="white" stroke-width="1.5" fill="none"/>
+          <path d="M14 16l10 6 10-6" stroke="white" stroke-width="1.5"/>
+          <path d="M24 22v12" stroke="white" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <span class="side-brand-name">DigiVault</span>
+    </div>
+    <div class="side-menu-header">
+      <div class="side-avatar">D</div>
+      <div><p class="side-name">DigiVault User</p><p class="side-email">user@digvault.com</p></div>
+    </div>
+    <nav class="side-nav">
+      <a href="index.html">Home</a>
+      <a href="index.html">Categories</a>
+      <a href="post.html">Post Item</a>
+      <a href="our-store.html">Our Store</a>
+      <div class="side-nav-divider side-desktop-hide"></div>
+      <a href="index.html#coins">Buy Coins</a>
+      <a href="profile.html">My Profile</a>
+      </nav>
+      <!-- Language -->
+      <div style="padding:12px 16px 4px;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Language</div>
+        <div style="display:flex;gap:6px;">
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">&#x06A9;&#x0648;&#x0631;&#x062F;&#x06CC;</button>
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">&#x0639;&#x0631;&#x0628;&#x064A;</button>
+          <button onclick="return false;" style="flex:1;padding:6px 4px;border-radius:20px;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font-body);">English</button>
+        </div>
+      </div>
+      <!-- Follow Us -->
+      <div style="padding:10px 16px 16px;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Follow Us</div>
+        <div style="display:flex;gap:8px;">
+          <a href="#" onclick="return false;" title="Telegram" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2L15 22l-4-9-9-4 20-7z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="#" onclick="return false;" title="Instagram" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" stroke="currentColor" stroke-width="1.8"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+          <a href="#" onclick="return false;" title="Facebook" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="#" onclick="return false;" title="TikTok" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.12);flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.93a8.2 8.2 0 0 0 4.78 1.52V7a4.85 4.85 0 0 1-1.01-.31z"/></svg></a>
+        </div>
+      </div>
+    <button class="side-logout" onclick="doLogout()">Logout</button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="ext-bottom-nav">
+    <a class="ext-nav-btn" href="index.html">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.8"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Home</span>
+    </a>
+    <a class="ext-nav-btn" href="index.html#categories">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Categories</span>
+    </a>
+    <a class="ext-nav-btn ext-post-btn" href="post.html">
+      <div class="ext-post-circle">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span>Post</span>
+    </a>
+    <a class="ext-nav-btn" href="our-store.html">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M3 9l1-5h16l1 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9 21V13h6v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Our Store</span>
+    </a>
+    <a class="ext-nav-btn active" href="profile.html">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Profile</span>
+    </a>
+  </nav>
+
+    <script src="data.js"></script>
+  <script>
+    let MY_POSTS = [];
+    let activeFilter = 'all';
+    let editingPostId = null;
+    let currentUser = null;
+
+    const contactPlaceholders = {
+      phone:     { label: 'Phone Number', placeholder: '+1 234 567 8900', type: 'tel'  },
+      telegram:  { label: 'Telegram',     placeholder: '@yourusername',   type: 'text' },
+      whatsapp:  { label: 'WhatsApp',     placeholder: '+1 234 567 8900', type: 'tel'  },
+      instagram: { label: 'Instagram',    placeholder: '@yourprofile',    type: 'text' },
+      facebook:  { label: 'Facebook',     placeholder: 'facebook.com/yourprofile', type: 'text' },
+      discord:   { label: 'Discord',      placeholder: 'Username#0000',   type: 'text' },
+      other:     { label: 'Link / Detail',placeholder: 'https://yourlink.com', type: 'text' },
+    };
+
+    function doLogout() {
+      sessionStorage.removeItem('dv_authed');
+      window.DVAuth.signOut().catch(() => {}).finally(() => {
+        window.location.replace('index.html');
+      });
+    }
+
+    function safeCardBg(category) {
+      if (typeof cardBg === 'function') return cardBg(category);
+      return '#f5f5f7';
+    }
+
+    function toNumber(value, fallback = 0) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function parsePrice(data) {
+      if (typeof data.price === 'number') return data.price;
+      if (typeof data.price === 'string') {
+        const p = Number(String(data.price).replace(/[^\d.]/g, ''));
+        if (Number.isFinite(p)) return p;
+      }
+      if (typeof data.priceDisplay === 'string') {
+        const p = Number(String(data.priceDisplay).replace(/[^\d.]/g, ''));
+        if (Number.isFinite(p)) return p;
+      }
+      return 0;
+    }
+
+    function formatCreatedDate(createdAt) {
+      if (!createdAt) return 'Unknown date';
+      try {
+        const date = createdAt.toDate ? createdAt.toDate() : new Date(createdAt);
+        if (Number.isNaN(date.getTime())) return 'Unknown date';
+        return date.toLocaleDateString();
+      } catch (_) {
+        return 'Unknown date';
+      }
+    }
+
+    function normaliseProduct(doc) {
+      const data = doc.data() || {};
+      const statusRaw = (data.status || 'live').toString().toLowerCase();
+      const status = ['live', 'pending', 'sold', 'deleted'].includes(statusRaw) ? statusRaw : 'live';
+      const category = data.category || data.sub || 'Other Digital';
+
+      return {
+        id: doc.id,
+        emoji: data.emoji || 'P',
+        title: data.title || 'Untitled Product',
+        category,
+        price: parsePrice(data),
+        location: data.location || '',
+        contact: data.contact || { platform: (data.contactPlatform || 'telegram'), value: (data.contactValue || '') },
+        desc: data.description || data.desc || '',
+        views: toNumber(data.views, 0),
+        status,
+        createdLabel: formatCreatedDate(data.createdAt),
+        createdAtMs: data.createdAt && data.createdAt.toDate ? data.createdAt.toDate().getTime() : 0,
+      };
+    }
+
+    function getStatus(post) {
+      return post.status || 'live';
+    }
+
+    function renderPosts(filter) {
+      const list = document.getElementById('mp-list');
+      const label = document.getElementById('mp-section-label');
+      list.innerHTML = '';
+
+      const filtered = filter === 'all' ? MY_POSTS : MY_POSTS.filter((p) => getStatus(p) === filter);
+
+      const labelMap = { all: 'All Posts', live: 'Live Listings', pending: 'Pending Review', sold: 'Sold Items' };
+      label.textContent = labelMap[filter] || 'Posts';
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="mp-empty">
+            <div class="mp-empty-icon">No posts</div>
+            <h3>No ${labelMap[filter] || 'Posts'} Yet</h3>
+            <p>You don't have any ${filter === 'all' ? '' : filter} listings right now.</p>
+            <button class="post-submit" style="margin:0;" onclick="window.location.href='post.html'">Post Your First Item</button>
+          </div>`;
+        return;
+      }
+
+      filtered.forEach((p) => {
+        const status = getStatus(p);
+        const sold = status === 'sold';
+        const priceLabel = `$${toNumber(p.price, 0).toFixed(2)}`;
+
+        const card = document.createElement('div');
+        card.className = `mp-card${sold ? ' is-sold' : ''}`;
+        card.dataset.id = p.id;
+
+        card.innerHTML = `
+          <div class="mp-card-main">
+            <div class="mp-card-img" style="background:${safeCardBg(p.category)}">
+              ${p.emoji}
+              <div class="mp-thumb-sold">SOLD</div>
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-title">${p.title}</div>
+              <div class="mp-card-meta">${p.category} · ${p.createdLabel}</div>
+              <div class="mp-card-price">${priceLabel}</div>
+            </div>
+            <div class="mp-card-right">
+              <span class="mp-badge ${status}">${status.charAt(0).toUpperCase() + status.slice(1)}</span>
+            </div>
+          </div>
+          <div class="mp-card-actions">
+            <button class="mp-action-btn" onclick="openEdit('${p.id}')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Edit
+            </button>
+            <button class="mp-action-btn mark-sold ${sold ? 'is-active' : ''}" onclick="openSoldSheet('${p.id}', ${sold})">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                ${sold
+                  ? `<path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+                  : `<circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/><path d="M15 9l-6 6M9 9l6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+                }
+              </svg>
+              ${sold ? 'Unmark Sold' : 'Mark Sold'}
+            </button>
+            <button class="mp-action-btn delete" onclick="openDelete('${p.id}')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Delete
+            </button>
+          </div>`;
+        list.appendChild(card);
+      });
+    }
+
+    function filterPosts(chip, filter) {
+      document.querySelectorAll('.mp-filter-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeFilter = filter;
+      renderPosts(filter);
+    }
+
+    function updateEditContactPlaceholder() {
+      const platform = document.getElementById('edit-contact-platform').value;
+      const info = contactPlaceholders[platform];
+      if (!info) return;
+      document.getElementById('edit-contact-value-label').textContent = info.label;
+      document.getElementById('edit-contact-value').placeholder = info.placeholder;
+      document.getElementById('edit-contact-value').type = info.type;
+    }
+
+    function openEdit(id) {
+      const p = MY_POSTS.find((x) => x.id === id);
+      if (!p) return;
+      editingPostId = id;
+
+      document.getElementById('edit-locked-category').textContent = p.category;
+      document.getElementById('edit-locked-title').textContent = p.title;
+
+      document.getElementById('edit-desc').value = p.desc;
+      document.getElementById('edit-price').value = p.price;
+      document.getElementById('edit-location').value = p.location || '';
+
+      const platform = p.contact ? p.contact.platform : 'telegram';
+      const value = p.contact ? p.contact.value : '';
+      document.getElementById('edit-contact-platform').value = platform;
+      document.getElementById('edit-contact-value').value = value;
+      updateEditContactPlaceholder();
+
+      const sheet = document.getElementById('edit-sheet');
+      sheet.scrollTop = 0;
+      document.getElementById('edit-overlay').classList.add('active');
+    }
+
+    async function saveEdit() {
+      const p = MY_POSTS.find((x) => x.id === editingPostId);
+      if (!p) return;
+
+      const desc = document.getElementById('edit-desc').value.trim();
+      const price = parseFloat(document.getElementById('edit-price').value);
+      const location = document.getElementById('edit-location').value.trim();
+      const platform = document.getElementById('edit-contact-platform').value;
+      const contact = document.getElementById('edit-contact-value').value.trim();
+
+      if (!desc) { alert('Please enter a description.'); return; }
+      if (Number.isNaN(price) || price < 0) { alert('Please enter a valid price.'); return; }
+      if (!location) { alert('Please enter a location.'); return; }
+      if (!contact) { alert('Please enter your contact detail.'); return; }
+
+      try {
+        await window.DVDB.collection('products').doc(editingPostId).update({
+          description: desc,
+          desc,
+          price,
+          priceDisplay: `${price.toFixed(2)}`,
+          location,
+          contactPlatform: platform,
+          contactValue: contact,
+          contact: { platform, value: contact },
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        document.getElementById('edit-overlay').classList.remove('active');
+        await loadMyPosts();
+        showToast('Listing updated successfully');
+      } catch (_) {
+        showToast('Failed to update listing');
+      }
+    }
+
+    function openSoldSheet(id, currentlySold) {
+      const title = document.getElementById('sold-sheet-title');
+      const desc = document.getElementById('sold-sheet-desc');
+      const btn = document.getElementById('confirm-sold-btn');
+
+      if (currentlySold) {
+        title.textContent = 'Unmark as Sold?';
+        desc.textContent = 'This will re-activate your listing. Buyers will be able to contact you again.';
+        btn.textContent = 'Yes, Unmark';
+        btn.onclick = async () => {
+          await updatePostStatus(id, 'live');
+          document.getElementById('sold-overlay').classList.remove('active');
+        };
+      } else {
+        title.textContent = 'Mark as Sold?';
+        desc.textContent = 'This will mark your listing as sold. Buyers will see it as unavailable.';
+        btn.textContent = 'Yes, Mark Sold';
+        btn.onclick = async () => {
+          await updatePostStatus(id, 'sold');
+          document.getElementById('sold-overlay').classList.remove('active');
+        };
+      }
+      document.getElementById('sold-overlay').classList.add('active');
+    }
+
+    async function updatePostStatus(id, status) {
+      try {
+        await window.DVDB.collection('products').doc(id).update({
+          status,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        await loadMyPosts();
+        showToast(status === 'sold' ? 'Listing marked as sold' : 'Listing is now live again');
+      } catch (_) {
+        showToast('Failed to update status');
+      }
+    }
+
+    function openDelete(id) {
+      document.getElementById('confirm-delete-btn').onclick = async () => {
+        try {
+          await window.DVDB.collection('products').doc(id).update({
+            status: 'deleted',
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          });
+          document.getElementById('delete-overlay').classList.remove('active');
+          await loadMyPosts();
+          showToast('Listing deleted');
+        } catch (_) {
+          showToast('Failed to delete listing');
+        }
+      };
+      document.getElementById('delete-overlay').classList.add('active');
+    }
+
+    function updateStats() {
+      const total = MY_POSTS.length;
+      const live = MY_POSTS.filter((p) => p.status === 'live').length;
+      const sold = MY_POSTS.filter((p) => p.status === 'sold').length;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-live').textContent = live;
+      document.getElementById('stat-sold').textContent = sold;
+    }
+
+    function closeOverlay(e, id) {
+      if (e.target === e.currentTarget) document.getElementById(id).classList.remove('active');
+    }
+
+    function showToast(msg) {
+      const old = document.querySelector('.mp-toast');
+      if (old) old.remove();
+      const t = document.createElement('div');
+      t.className = 'mp-toast';
+      t.textContent = msg;
+      t.style.cssText = `
+        position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+        background:#0f0f0f;color:#fff;padding:12px 22px;
+        border-radius:50px;font-size:13px;font-weight:500;
+        z-index:9999;white-space:nowrap;
+        box-shadow:0 8px 24px rgba(0,0,0,.3);
+        animation:toast-in .3s ease;font-family:var(--font-body);
+      `;
+      if (!document.getElementById('mp-toast-style')) {
+        const s = document.createElement('style');
+        s.id = 'mp-toast-style';
+        s.textContent = '@keyframes toast-in{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}';
+        document.head.appendChild(s);
+      }
+      document.body.appendChild(t);
+      setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    async function loadMyPosts() {
+      if (!currentUser) return;
+      try {
+        const qs = await window.DVDB.collection('products').where('ownerId', '==', currentUser.uid).get();
+        MY_POSTS = qs.docs
+          .map((doc) => normaliseProduct(doc))
+          .filter((p) => p.status !== 'deleted')
+          .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      } catch (_) {
+        MY_POSTS = [];
+      }
+      renderPosts(activeFilter);
+      updateStats();
+    }
+
+    function applyUserUI(profileData, user) {
+      const name = profileData?.name || user.displayName || 'DigiVault User';
+      const email = user.email || '';
+      const letter = (profileData?.avatarLetter || name[0] || 'D').toUpperCase();
+      document.querySelectorAll('.side-name').forEach((el) => { el.textContent = name; });
+      document.querySelectorAll('.side-email').forEach((el) => { el.textContent = email; });
+      document.querySelectorAll('.side-avatar').forEach((el) => { el.textContent = letter; });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!window.DVAuth || !window.DVDB) {
+        window.location.replace('index.html');
+        return;
+      }
+
+      window.DVAuth.onAuthStateChanged(async (user) => {
+        if (!user) {
+          window.location.replace('index.html');
+          return;
+        }
+        currentUser = user;
+
+        try {
+          const userSnap = await window.DVDB.doc(`users/${user.uid}`).get();
+          const userData = userSnap.exists ? userSnap.data() : {};
+          applyUserUI(userData, user);
+        } catch (_) {}
+
+        await loadMyPosts();
+      });
+    });
+  </script>
+</body>
+</html>
